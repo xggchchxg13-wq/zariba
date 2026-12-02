@@ -83,6 +83,7 @@ app.addEventListener('click', e => {
   const d = b.dataset;
   if (d.money) { picked.has(d.money) ? picked.delete(d.money) : picked.add(d.money); return render(); }
   if (d.do === 'closeReveal') { closeReveal(); return render(); }
+  if (['openTrade', 'closeTrade', 'locked'].includes(d.do)) { tableClick(b, { picked }, toast); return render(); }
   if (d.seat) { me = d.seat; picked.clear(); draft = null; save(); return render(); }
   if (d.pair) { const [target, animal] = d.pair.split('|'); draft = draft?.target === target && draft?.animal === animal ? null : { target, animal }; return render(); }
   if (d.bid) return act({ type: 'bid', amount: +d.bid });

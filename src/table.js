@@ -157,6 +157,9 @@ function duel(v, ui, { from, target, animal, n, key, offer, counter, fromNote, t
 }
 const tallyText = n => (n ? `حط ${n} ورقة` : 'لسه ما حطش ورق');
 
+// قايمة المقايضة مفتوحة لأنهي لاعب في أنهي لحظة
+let menu = '';
+
 function stage(v, me, ui, nameOf) {
   const { picked, draft } = ui;
   const state = v;
@@ -183,14 +186,18 @@ function stage(v, me, ui, nameOf) {
         fromNote: picked.size ? `${picked.size} ورقة، قيمتهم ${worth} (إنت بس اللي شايف)` : 'اسحب ورقك من تحت للخانة', targetNote: 'مستني عرضك',
         controls: `<div class="row"><button class="btn g" data-do="trade">ابعت العرض (${picked.size} ورقة)</button><button class="btn q" data-pair="${draft.target}|${draft.animal}">رجوع</button></div>` });
     }
-    const tradeUI = pairs.length ? `<div class="pick" aria-label="قايض على">${pairs.map(x => {
-      const on = draft && draft.target === x.target && draft.animal === x.animal;
-      return `<button data-pair="${x.target}|${x.animal}" aria-pressed="${!!on}"><img src="${x.animal === 'rat' ? 'art/rat.webp' : `art/${x.animal}.webp`}" alt="">${NAME[x.animal]} مع ${nameOf(x.target)}</button>`;
-    }).join('')}</div>
-` : '<p>مفيش حاجة تقايض عليها دلوقتي.</p>';
-    if (ph.type === 'retrade') return box('', `<h2>تعادل!</h2><p>اتعادلتوا، عيد العرض مرة كمان. لو اتعادلتوا تاني الحيوان ليك ببلاش.</p>${tradeUI}`);
-    return box(`<div class="card back" role="img" aria-label="ضهر الكارت"><div class="cardback"><span class="wordmark">زريبه</span></div></div>`, `<h2>دورك يا ${esc(cur.name)}</h2>
-      ${v.deckCount ? '<button class="btn" data-do="reveal">اقلب كارت للمزاد</button><p>أو قايض:</p>' : '<p>الكوتشينة خلصت، قايض بس.</p>'}${tradeUI}`);
+    const list = `<div class="pick" aria-label="قايض على">${pairs.map(x =>
+      `<button data-pair="${x.target}|${x.animal}"><img src="art/${x.animal}.webp" alt="">${NAME[x.animal]} مع ${nameOf(x.target)}</button>`).join('')}</div>`;
+    if (ph.type === 'retrade') return box('', `<h2>تعادل!</h2><p>اتعادلتوا، عيد العرض مرة كمان. لو اتعادلتوا تاني الحيوان ليك ببلاش.</p>${list}`);
+    const back = '<div class="card back" role="img" aria-label="ضهر الكارت"><div class="cardback"><span class="wordmark">زريبه</span></div></div>';
+    const key = `${me}-${v.log.length}`;
+    if (menu === key && pairs.length) return box(back, `<h2>هتقايض على إيه؟</h2>${list}<div class="row"><button class="btn q" data-do="closeTrade">رجوع</button></div>`);
+    const option = (label, hint, attrs, locked) => `<button class="choice ${locked ? 'locked' : ''}" ${locked ? `aria-disabled="true" data-do="locked" data-why="${locked}"` : attrs}><b>${label}</b><small>${locked || hint}</small></button>`;
+    return box(back, `<h2>دورك يا ${esc(cur.name)}، تعمل إيه؟</h2>
+      <div class="choices">
+        ${option('اسحب كارت', 'يتعرض للمزاد على الكل', 'data-do="reveal"', v.deckCount ? '' : 'الورق خلص')}
+        ${option('اعمل مقايضة', 'على حيوان معاك منه', `data-do="openTrade" data-key="${key}"`, pairs.length ? '' : 'مفيش حد معاه نفس حيواناتك')}
+      </div>`);
   }
 
   if (ph.type === 'auction') {
@@ -299,6 +306,9 @@ export function tableClick(b, ui, toast) {
       return { type: 'bid', amount };
     }
     case 'closeReveal': closeReveal(); return 'ui';
+    case 'openTrade': menu = d.key; return 'ui';
+    case 'closeTrade': menu = ''; return 'ui';
+    case 'locked': toast(d.why); return 'ui';
     case 'reveal': return { type: 'reveal' };
     case 'call': return { type: 'call' };
     case 'pay': return { type: 'pay', money: ids };
