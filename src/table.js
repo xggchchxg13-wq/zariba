@@ -33,7 +33,7 @@ export function tableHTML(v, me, ui, extra = '') {
   return `
   <header class="top">
     <span class="mark">زريبه</span>
-    <span class="deck"><img src="art/back-animal.webp" alt="">فاضل ${v.deckCount} كارت</span>
+    <span class="deck"><span class="miniback" aria-hidden="true"></span>فاضل ${v.deckCount} كارت</span>
     <div class="seats">${extra}</div>
   </header>
   <main class="table">
@@ -65,7 +65,7 @@ function stall(v, me, { picked, draft }, nameOf) {
 
   if (ph.type === 'turn' || ph.type === 'retrade') {
     const mineTurn = cur.id === me;
-    if (!mineTurn) return box(`<img class="card back" src="art/back-animal.webp" alt="">`, `<h2>دور ${esc(cur.name)}</h2><p>مستنيين يقلب كارت أو يقايض.</p>`);
+    if (!mineTurn) return box(`<div class="card back" role="img" aria-label="ضهر الكارت"><div class="cardback"><span class="wordmark">زريبه</span></div></div>`, `<h2>دور ${esc(cur.name)}</h2><p>مستنيين يقلب كارت أو يقايض.</p>`);
     const pairs = tradeablePairs(v, me).filter(x => ph.type === 'turn' || (x.target === ph.target && x.animal === ph.animal));
     const tradeUI = pairs.length ? `<div class="pick" aria-label="قايض على">${pairs.map(x => {
       const on = draft && draft.target === x.target && draft.animal === x.animal;
@@ -73,7 +73,7 @@ function stall(v, me, { picked, draft }, nameOf) {
     }).join('')}</div>
       ${draft ? `<p>اختار ورق فلوس من تحت كعرض سري، وبعدين:</p><button class="btn g" data-do="trade">ابعت العرض (${picked.size} ورقة)</button>` : ''}` : '<p>مفيش حاجة تقايض عليها دلوقتي.</p>';
     if (ph.type === 'retrade') return box('', `<h2>تعادل!</h2><p>اتعادلتوا، عيد العرض مرة كمان. لو اتعادلتوا تاني الحيوان ليك ببلاش.</p>${tradeUI}`);
-    return box(`<img class="card back" src="art/back-animal.webp" alt="">`, `<h2>دورك يا ${esc(cur.name)}</h2>
+    return box(`<div class="card back" role="img" aria-label="ضهر الكارت"><div class="cardback"><span class="wordmark">زريبه</span></div></div>`, `<h2>دورك يا ${esc(cur.name)}</h2>
       ${v.deckCount ? '<button class="btn" data-do="reveal">اقلب كارت للمزاد</button><p>أو قايض:</p>' : '<p>الكوتشينة خلصت، قايض بس.</p>'}${tradeUI}`);
   }
 
