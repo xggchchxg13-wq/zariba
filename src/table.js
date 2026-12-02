@@ -420,3 +420,14 @@ export function bindDrag(root, picks, rerender) {
   addEventListener('pointercancel', stop);
   root.addEventListener('click', e => { if (swallow) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }
+
+// لافتة الدخول: بتظهر ثانيتين فوق الترابيزة ومش بتمنع أي ضغطة
+export function splash(text = 'يلا نزرب!') {
+  document.querySelector('.splash')?.remove();
+  const s = document.createElement('div');
+  s.className = 'splash';
+  s.setAttribute('role', 'status');
+  s.innerHTML = `<span class="wordmark">${esc(text)}</span>`;
+  document.body.append(s);
+  setTimeout(() => s.remove(), 2100);
+}

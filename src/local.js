@@ -1,6 +1,6 @@
 // زريبه: نسخة تجريبية على جهاز واحد (كل اللاعبين على نفس الشاشة). اللعب أونلاين هيستخدم نفس المحرك.
 import { newGame, reduce, viewFor, DEFAULT_OPTIONS } from './engine.js';
-import { tableHTML, tableClick, bindBidInput, bindDrag, closeReveal, esc } from './table.js';
+import { tableHTML, tableClick, bindBidInput, bindDrag, closeReveal, splash, esc } from './table.js';
 
 const KEY = 'zariba.local';
 const app = document.getElementById('app');
@@ -105,7 +105,7 @@ app.addEventListener('click', e => {
       localStorage.setItem(KEY + '.names', JSON.stringify(names));
       const options = DEFAULT_OPTIONS;
       state = newGame({ players: names.map((name, i) => ({ id: 'p' + i, name })), options, seed: Date.now() });
-      me = state.players[0].id; save(); return render();
+      me = state.players[0].id; save(); render(); return splash();
     }
     case 'follow': follow = !follow; localStorage.setItem(KEY + '.follow', follow ? '1' : '0'); if (follow) me = whoActs(state) ?? me; return render();
     case 'reset': if (state.phase.type === 'over' || confirm('تبدأ جيم جديد؟ الجيم ده هيضيع.')) { state = null; localStorage.removeItem(KEY); render(); } return;

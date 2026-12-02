@@ -1,6 +1,6 @@
 // زريبه أونلاين: الدخول، الأوض، الترابيزة، والسجل.
 import { sb, signIn, signUp, signOut, call } from './net.js';
-import { tableHTML, tableClick, bindBidInput, bindDrag, logText, esc } from './table.js';
+import { tableHTML, tableClick, bindBidInput, bindDrag, splash, logText, esc } from './table.js';
 import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
 const app = document.getElementById('app');
@@ -33,7 +33,7 @@ const shareLink = code => { const u = new URL(location.href); u.search = `?room=
 function loginHTML() {
   return `<form class="setup" id="login" aria-labelledby="t">
     <h1 class="logo" id="t"><span class="wordmark">زريبه</span></h1>
-    <p>${roomFromUrl() ? `صحابك مستنيينك في أوضة ${esc(roomFromUrl())}. ادخل الأول.` : 'مزاد ومقايضة وبلف مع صحابك.'}</p>
+    <p>${roomFromUrl() ? `صحابك مستنيينك في أوضة ${esc(roomFromUrl())}. ادخل الأول.` : 'يلا نزرب!'}</p>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-auth="in" aria-selected="${S.authMode === 'in'}">عندي حساب</button>
       <button type="button" role="tab" data-auth="up" aria-selected="${S.authMode === 'up'}">أول مرة ألعب</button>
@@ -71,7 +71,7 @@ function homeHTML() {
   const st = g ? stats(g) : null;
   return `<header class="bar">${accountHTML()}</header>
   <main class="lobby-home">
-    <h1 class="hero"><span class="wordmark">زريبه</span><span class="tag">مزاد ومقايضة وبلف مع صحابك</span></h1>
+    <h1 class="hero"><span class="wordmark">زريبه</span><span class="tag">يلا نزرب!</span></h1>
     <section class="play" aria-label="العب">
       <button class="btn big" data-go="create">اعمل أوضة جديدة</button>
       <div class="or"><span>أو ادخل أوضة صاحبك</span></div>
@@ -142,6 +142,10 @@ function render() {
   const scene = app.querySelector('.duel h2, .ratpit h2')?.textContent || '';
   if (scene && scene !== render.scene) app.querySelector('.duel, .ratpit').scrollIntoView({ block: 'end', behavior: 'smooth' });
   render.scene = scene;
+  // "يلا نزرب!" أول ما تدخل ترابيزة جيم
+  const seated = app.querySelector('main.table') ? S.view?.gameId : null;
+  if (seated && seated !== render.seated) splash();
+  render.seated = seated;
   if (keepFocus) app.querySelector(`[name="${keepFocus}"]`)?.focus();
 }
 

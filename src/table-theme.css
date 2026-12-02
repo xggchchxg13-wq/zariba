@@ -214,3 +214,9 @@ body:has(.dropzone) .note img{pointer-events:none;-webkit-user-drag:none}
 .choice.locked{background:rgba(0,0,0,.25);color:var(--mist);box-shadow:inset 0 0 0 2px rgba(242,195,90,.35);cursor:not-allowed}
 .choice.locked:hover{filter:none}.choice.locked:active{transform:none}
 @media(max-width:640px){.choices{gap:7px}.choice{min-height:92px;padding:8px 5px;border-radius:13px}.choice b{font-size:19px}.choice small{font-size:10px}}
+
+/* entering a game: the rallying cry */
+.splash{position:fixed;inset:0;z-index:15;display:grid;place-items:center;pointer-events:none;background:rgba(35,16,8,.6);animation:fade 2.1s ease-in forwards}
+.splash .wordmark{font-size:clamp(64px,17vw,180px);animation:shout .6s cubic-bezier(.2,1.5,.4,1)}
+@keyframes shout{from{transform:scale(.3) rotate(8deg)}}
+@keyframes fade{0%,75%{opacity:1}100%{opacity:0}}
