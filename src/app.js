@@ -32,7 +32,7 @@ const shareLink = code => { const u = new URL(location.href); u.search = `?room=
 // ---------- الشاشات ----------
 function loginHTML() {
   return `<form class="setup" id="login" aria-labelledby="t">
-    <h1 class="logo" id="t">زريبه</h1>
+    <h1 class="logo" id="t"><span class="wordmark">زريبه</span></h1>
     <p>${roomFromUrl() ? `صحابك مستنيينك في أوضة ${esc(roomFromUrl())}. ادخل الأول.` : 'مزاد ومقايضة وبلف مع صحابك.'}</p>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-auth="in" aria-selected="${S.authMode === 'in'}">عندي حساب</button>
@@ -53,24 +53,35 @@ function stats(games) {
   return { played: done.length, wins, rate: done.length ? Math.round((wins / done.length) * 100) : 0 };
 }
 
+function accountHTML() {
+  const mine = S.avatars[S.user.id];
+  return `<div class="account">
+    <button class="me-btn" data-go="pick" aria-expanded="${S.picking}" aria-controls="acct">${faceHTML(S.user.id, S.name)}<span>${esc(S.name)}</span><i class="caret" aria-hidden="true"></i></button>
+    ${S.picking ? `<section class="acct" id="acct" aria-label="حسابك">
+      <div class="acct-head">${faceHTML(S.user.id, S.name)}<div><b>${esc(S.name)}</b><small>${mine ? AVATAR_NAME[mine] : 'لسه ما اخترتش صورة'}</small></div></div>
+      <p>اختار صورتك</p>
+      <div class="avatars">${AVATARS.map(a => `<button data-avatar="${a}" aria-pressed="${mine === a}" aria-label="${AVATAR_NAME[a]}"><img src="art/${a}.webp" alt=""></button>`).join('')}</div>
+      <button class="btn q wide" data-go="logout">خروج</button>
+    </section>` : ''}
+  </div>`;
+}
+
 function homeHTML() {
   const g = S.games;
   const st = g ? stats(g) : null;
-  return `<header class="top"><span class="mark">زريبه</span><div class="seats"><button class="me-btn" data-go="pick" aria-expanded="${S.picking}" aria-label="غيّر صورتك">${faceHTML(S.user.id, S.name)}<span>أهلًا يا ${esc(S.name)}</span></button><button class="chip" data-go="logout">خروج</button></div></header>
-  ${S.picking ? `<section class="setup picker" aria-label="اختار صورتك"><h2 class="logo small">اختار صورتك</h2>
-    <div class="avatars">${AVATARS.map(a => `<button data-avatar="${a}" aria-pressed="${S.avatars[S.user.id] === a}" aria-label="${AVATAR_NAME[a]}"><img src="art/${a}.webp" alt=""><span>${AVATAR_NAME[a]}</span></button>`).join('')}</div></section>` : ''}
-  <main class="home">
-    <section class="setup">
-      <h2 class="logo small">العب</h2>
-      <button class="btn" data-go="create">اعمل أوضة جديدة</button>
-      <form class="row" id="join"><input name="code" class="code-in" maxlength="5" placeholder="كود الأوضة" aria-label="كود الأوضة" autocapitalize="characters"><button class="btn g">ادخل</button></form>
+  return `<header class="bar">${accountHTML()}</header>
+  <main class="lobby-home">
+    <h1 class="hero"><span class="wordmark">زريبه</span><span class="tag">مزاد ومقايضة وبلف مع صحابك</span></h1>
+    <section class="play" aria-label="العب">
+      <button class="btn big" data-go="create">اعمل أوضة جديدة</button>
+      <div class="or"><span>أو ادخل أوضة صاحبك</span></div>
+      <form class="join" id="join"><input name="code" class="code-in" maxlength="5" placeholder="الكود" aria-label="كود الأوضة" autocapitalize="characters" autocomplete="off"><button class="btn g">ادخل</button></form>
       <p class="err" role="alert">${esc(S.err)}</p>
     </section>
-    <section class="setup">
-      <h2 class="logo small">سجلك</h2>
-      ${!g ? '<p>بيحمّل…</p>' : `
+    <section class="record" aria-label="سجلك">
+      ${!g ? '<p class="muted">بيحمّل سجلك…</p>' : `
       <div class="stats"><div><b>${st.played}</b><span>جيم</span></div><div><b>${st.wins}</b><span>مكسب</span></div><div><b>${st.rate}%</b><span>نسبة المكسب</span></div></div>
-      ${g.length ? `<ol class="games">${g.map(x => `<li><button data-game="${x.id}"><span>${x.players.map(p => esc(p.name)).join('، ')}</span><small>${new Date(x.ended_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}${x.winner_ids.includes(S.user.id) ? '، كسبت' : ''}</small></button></li>`).join('')}</ol>` : '<p>لسه ما لعبتش. اعمل أوضة وابعت الكود لصحابك.</p>'}`}
+      ${g.length ? `<h2>آخر جيمات</h2><ol class="games">${g.slice(0, 8).map(x => { const won = x.winner_ids.includes(S.user.id); return `<li><button data-game="${x.id}" class="${won ? 'won' : ''}"><span class="faces">${x.players.slice(0, 6).map(p => faceHTML(p.id, p.name)).join('')}</span><span class="who-played">${x.players.map(p => esc(p.name)).join('، ')}</span><small>${won ? 'كسبت' : 'خسرت'}، ${new Date(x.ended_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}</small></button></li>`; }).join('')}</ol>` : '<p class="muted">لسه ما لعبتش. اعمل أوضة وابعت الكود لصحابك.</p>'}`}
     </section>
   </main>`;
 }
@@ -138,7 +149,9 @@ async function loadAvatars(ids) {
 }
 async function loadGames() {
   const { data } = await sb.from('games').select('id,players,started_at,ended_at,winner_ids').not('ended_at', 'is', null).order('ended_at', { ascending: false }).limit(50);
-  S.games = data || []; render();
+  S.games = data || [];
+  await loadAvatars([...new Set(S.games.flatMap(x => x.players.map(p => p.id)))]);
+  render();
 }
 async function loadView(gameId) {
   const { data } = await sb.from('game_views').select('view,seq').eq('game_id', gameId).eq('user_id', S.user.id).maybeSingle();
@@ -213,6 +226,10 @@ app.addEventListener('submit', e => {
     await enterRoom(code);
   });
 });
+
+// خانة الحساب تقفل لما تدوس برّه أو Escape
+document.addEventListener('click', e => { if (S.picking && !e.target.closest?.('.account') && e.target.isConnected) { S.picking = false; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.picking) { S.picking = false; render(); app.querySelector('.account>button')?.focus(); } });
 
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.type === 'submit' && b.form) return;

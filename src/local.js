@@ -66,7 +66,7 @@ function herdHTML(p) {
 function setupHTML() {
   const names = JSON.parse(localStorage.getItem(KEY + '.names') || '["علي","منى","حسن"]');
   return `<section class="setup" aria-labelledby="t">
-    <h1 class="logo" id="t">زريبه</h1>
+    <h1 class="logo" id="t"><span class="wordmark">زريبه</span></h1>
     <p>جيم تجريبي على جهاز واحد: اكتبوا أساميكم وكل واحد يلعب دوره.</p>
     <div class="names">${names.map((n, i) => nameRow(n, i)).join('')}</div>
     <div class="row"><button class="btn q" data-do="addName">زوّد لاعب</button><button class="btn q" data-do="dropName">شيل لاعب</button></div>
