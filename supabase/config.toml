@@ -1,0 +1,5 @@
+project_id = "zariba"
+
+# الدالة بتتأكد من المستخدم بنفسها (auth.getUser)، فمش محتاجين فحص البوابة
+[functions.zariba]
+verify_jwt = false

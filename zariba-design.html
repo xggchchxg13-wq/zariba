@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>زريبه: تصميم شاشة اللعب</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Baloo+Bhaijaan+2:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* zariba: market day in an Egyptian village; one stage, one card, big tactile controls */
+:root{
+ --disp:"Lalezar",cursive; --body:"Baloo Bhaijaan 2",sans-serif;
+ --sky1:#5cc3ee; --sky2:#d9f3f6; --sun:#ffd54a; --far:#9ccb63; --near:#5fa343; --soil:#e8b866; --soil2:#cf9246;
+ --wood:#9a5a2c; --wood2:#6e3b1a; --woodl:#c98a4b; --paper:#fff6e0; --ink:#3b2110; --awn:#d6452f; --awn2:#fff1d6;
+ --go:#2f8f4e; --go2:#1d6334; --gold:#ffbe2e; --gold2:#b87a08; --white:#ffffff;
+ --m0:#d9d3c7; --m10:#a9d9a0; --m20:#9fd4e8; --m50:#ffc88a; --shade:rgba(59,33,16,.32); --glow:rgba(255,255,255,.55);
+}
+[data-t="sunset"] .bg{filter:sepia(.35) saturate(1.3) brightness(.92)}
+[data-t="mulid"] .bg{filter:brightness(.45) saturate(.9) hue-rotate(25deg)}
+[data-t="sunset"]{--sky1:#e8668a;--sky2:#ffd08a;--sun:#fff0b0;--far:#b9794a;--near:#7d5a38;--soil:#d98b4e;--soil2:#a95c30;--awn:#1f6f73;--go:#1f6f73;--go2:#124447}
+[data-t="mulid"]{--sky1:#0e1640;--sky2:#43397c;--sun:#f4efd2;--far:#27506a;--near:#173a4a;--soil:#5a4478;--soil2:#35285a;--awn:#e0447a;--go:#0f9d8c;--go2:#08655a}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip}
+body{font-family:var(--body);font-weight:500;color:var(--ink);background:var(--soil2);min-height:100vh}
+button,label.slot{font-family:var(--body);cursor:pointer}
+:focus-visible{outline:3px solid var(--white);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+.game{min-height:100vh;display:flex;flex-direction:column;position:relative;isolation:isolate;background:linear-gradient(var(--sky1),var(--sky2) 38%,var(--soil) 38%,var(--soil2))}
+.scene{position:absolute;inset:0 0 auto;height:38%;z-index:-1;overflow:hidden}
+.scene svg{position:absolute;bottom:-1px;width:100%;height:62%}
+.sun{position:absolute;width:110px;height:110px;border-radius:50%;background:var(--sun);top:46px;left:9%;box-shadow:0 0 70px 24px var(--glow)}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}.bg~.scene{display:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px;flex-wrap:wrap;width:100%;max-width:1180px;margin:auto;margin-block:0}
+h1{font:400 44px/1 var(--disp);color:var(--paper);background:var(--wood);padding:4px 24px 8px;border-radius:14px;border:3px solid var(--wood2);box-shadow:0 6px 12px var(--shade)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:0;border-radius:99px;background:var(--paper);color:var(--ink);padding:6px 14px;font-weight:700;font-size:14px;box-shadow:0 3px 8px var(--shade)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+main{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:0 12px;display:flex;flex-direction:column;gap:14px}
+.pens{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;list-style:none;padding:0}
+.pen{background:var(--paper);border-radius:16px;padding:8px;box-shadow:0 8px 16px var(--shade);min-width:0}
+.who{display:flex;align-items:center;gap:8px}
+.face{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font:22px var(--disp);background:var(--gold);border:3px solid var(--wood)}
+.who b{display:block;font-size:15px;line-height:1.2}.who small{font-size:12px}
+.herd{display:flex;gap:4px;margin-top:6px;min-height:34px;padding:4px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--woodl) 0 5px,transparent 5px 20px),linear-gradient(transparent 30%,var(--wood) 30% 40%,transparent 40% 68%,var(--wood) 68% 78%,transparent 78%),var(--far)}
+.herd i{font-style:normal;background:var(--white);border-radius:6px;font-size:12px;font-weight:700;padding:3px 5px;align-self:center;box-shadow:0 2px 4px var(--shade)}
+.pen.lead{background:var(--gold);transform:translateY(6px)}
+.stall{align-self:center;width:min(740px,100%);margin-block:auto;filter:drop-shadow(0 16px 18px var(--shade))}
+.awning{height:46px;background:repeating-linear-gradient(90deg,var(--awn) 0 44px,var(--awn2) 44px 88px);border-radius:18px 18px 0 0;-webkit-mask:radial-gradient(22px at 50% calc(100% - 22px),#000 98%,transparent) 0 0/44px 100%,linear-gradient(#000 0 0) top/100% calc(100% - 22px) no-repeat;mask:radial-gradient(22px at 50% calc(100% - 22px),#000 98%,transparent) 0 0/44px 100%,linear-gradient(#000 0 0) top/100% calc(100% - 22px) no-repeat}
+.counter{background:repeating-linear-gradient(var(--woodl) 0 38px,var(--wood) 38px 41px);border-radius:0 0 22px 22px;border:5px solid var(--wood2);border-top:0;padding:10px 16px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin:-6px 12px 0}
+.card{width:230px;aspect-ratio:5/7;background:var(--paper);border:7px solid var(--white);border-radius:18px;position:relative;overflow:hidden;box-shadow:0 14px 24px var(--shade);rotate:-3deg;animation:drop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes drop{from{transform:translateY(-30px) scale(1.08)}}
+.slot{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;font-size:14px;font-weight:700;background:radial-gradient(circle at 50% 40%,var(--sky2),var(--sky1))}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.val{position:absolute;top:0;left:0;z-index:1;direction:ltr;font:40px/1 var(--disp);background:var(--white);padding:4px 12px 8px;border-radius:0 0 16px 0;pointer-events:none}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.slot:focus-within{outline:4px solid var(--ink);outline-offset:-6px}
+.bid{background:var(--paper);border-radius:18px;padding:12px;text-align:center;box-shadow:0 8px 14px var(--shade);min-width:0}
+.price{font:400 82px/1 var(--disp);font-variant-numeric:tabular-nums;color:var(--awn)}
+.price.pop{animation:pop .35s ease-out}@keyframes pop{40%{transform:scale(1.18)}}
+.calls{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.calls span{padding:2px 12px;border-radius:99px;background:var(--m0);font-weight:700;font-size:13px}
+.calls span.on{background:var(--ink);color:var(--paper)}
+.dock{position:sticky;bottom:0;z-index:2;background:linear-gradient(var(--wood),var(--wood2));margin-top:14px;padding:14px 12px 18px;border-top:6px solid var(--woodl)}
+.dockin{max-width:1180px;margin:auto;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hand{display:flex;direction:ltr;padding-inline:8px}
+.note b{position:absolute;top:0;left:0;direction:ltr;font-weight:400;line-height:1;background:var(--white);padding:1px 5px 4px;border-radius:0 0 9px 0}
+.note{position:relative;padding:0;overflow:hidden;width:70px;height:98px;border:4px solid var(--white);border-radius:10px;margin-inline-start:-10px;font:22px var(--disp);color:var(--ink);box-shadow:0 6px 10px var(--shade);transition:transform .18s ease-out;background-color:var(--awn);background-position:50% 68%;background-size:135%}
+.note:hover{transform:translateY(-8px)}.note[aria-pressed="true"]{transform:translateY(-16px);border-color:var(--gold)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:16px;padding:8px 22px 12px;font:400 26px var(--disp);color:var(--white);background:var(--go);box-shadow:inset 0 -6px 0 var(--go2),0 8px 12px var(--shade);transition:transform .1s}
+.btn:active{transform:translateY(4px)}.btn.g{background:var(--gold);color:var(--ink);box-shadow:inset 0 -6px 0 var(--gold2),0 8px 12px var(--shade)}
+.btn:disabled{opacity:.55;cursor:default}
+.total{color:var(--paper);font-weight:700}
+@media(max-width:760px){
+ h1{font-size:30px}.pens{display:flex;overflow-x:auto;padding-bottom:10px}.pen{min-width:132px}
+ header{padding:8px 12px}.chip{font-size:12px;padding:4px 10px}.counter{gap:10px;padding:8px 8px 12px;margin-inline:4px}.card{width:132px;border-width:5px}.val{font-size:24px}.slot{font-size:12px;padding:8px}.bid{padding:8px 4px}.price{font-size:56px}.calls{flex-wrap:wrap;gap:4px}.calls span{font-size:11px;padding:1px 8px}
+ .dock{padding:10px 6px 12px}.dockin{gap:8px}.total{width:100%;text-align:center;order:-1}
+ .dockin{justify-content:center}.note{width:50px;height:70px;font-size:17px}.btn{font-size:19px;padding-inline:14px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-t="day">
+<div class="game">
+ <img class="bg" id="bg" src="art/market.webp" alt="">
+ <div class="scene" aria-hidden="true"><div class="sun"></div>
+  <svg viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="var(--far)" d="M0 90Q180 10 390 80T800 60T1200 70V200H0Z"/><path fill="var(--near)" d="M0 150Q260 80 520 140T1200 120V200H0Z"/></svg>
+ </div>
+ <header>
+  <h1>زريبه</h1>
+  <div class="tools">
+   <button class="chip" data-set="day" aria-pressed="true">نهار الغيط</button>
+   <button class="chip" data-set="sunset" aria-pressed="false">مغربية</button>
+   <button class="chip" data-set="mulid" aria-pressed="false">مولد</button>
+   <label class="chip" style="cursor:pointer">جرّب خلفية<input type="file" accept="image/*" id="bgf"></label>
+  </div>
+ </header>
+ <main>
+  <ul class="pens">
+   <li class="pen"><div class="who"><span class="face">ع</span><span><b>علي</b><small>6 ورقات فلوس</small></span></div><div class="herd"><i>ديك ×2</i><i>حصان</i></div></li>
+   <li class="pen lead"><div class="who"><span class="face">م</span><span><b>منى</b><small>أعلى مزايد</small></span></div><div class="herd"><i>بقرة ×3</i></div></li>
+   <li class="pen"><div class="who"><span class="face">ح</span><span><b>حسن</b><small>9 ورقات فلوس</small></span></div><div class="herd"><i>خروف</i><i>وزة</i></div></li>
+   <li class="pen"><div class="who"><span class="face">س</span><span><b>سارة</b><small>4 ورقات فلوس</small></span></div><div class="herd"><i>كلب ×2</i></div></li>
+   <li class="pen"><div class="who"><span class="face">ك</span><span><b>كريم</b><small>مدير المزاد</small></span></div><div class="herd"><i>معزة</i></div></li>
+  </ul>
+  <section class="stall" aria-label="المزاد">
+   <div class="awning"></div>
+   <div class="counter">
+    <div class="card">
+     <span class="val">800</span>
+     <label class="slot">دوس هنا وحط رسمة البقرة<img id="art" src="art/cow.webp" alt="رسمة البقرة"><input type="file" accept="image/*" id="artf"></label>
+    </div>
+    <div class="bid" aria-live="polite"><b id="by">منى مزوّدة</b><div class="price" id="price">120</div><div class="calls"><span>ألا أونا</span><span>ألا دوي</span><span>اتباعت</span></div></div>
+   </div>
+  </section>
+ </main>
+ <footer class="dock"><div class="dockin">
+  <div class="hand" aria-label="فلوسك">
+   <button class="note" style="background-image:url(art/money-0.webp)" aria-pressed="false" aria-label="فلوس 0"><b>0</b></button><button class="note" style="background-image:url(art/money-0.webp)" aria-pressed="false" aria-label="فلوس 0"><b>0</b></button><button class="note" style="background-image:url(art/money-10.webp)" aria-pressed="false" aria-label="فلوس 10"><b>10</b></button><button class="note" style="background-image:url(art/money-10.webp)" aria-pressed="false" aria-label="فلوس 10"><b>10</b></button><button class="note" style="background-image:url(art/money-10.webp)" aria-pressed="false" aria-label="فلوس 10"><b>10</b></button><button class="note" style="background-image:url(art/money-20.webp)" aria-pressed="false" aria-label="فلوس 20"><b>20</b></button><button class="note" style="background-image:url(art/money-50.webp)" aria-pressed="false" aria-label="فلوس 50"><b>50</b></button>
+  </div>
+  <p class="total">معاك 100</p>
+  <div class="acts"><button class="btn g" data-add="10">زوّد 10</button><button class="btn g" data-add="50">زوّد 50</button><button class="btn" id="hammer">اقفل المزاد</button></div>
+ </div></footer>
+</div>
+<script>
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+all('[data-set]').forEach(b=>b.onclick=()=>{document.body.dataset.t=b.dataset.set;all('[data-set]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const load=(f,img)=>f.onchange=()=>{if(!f.files[0])return;img.src=URL.createObjectURL(f.files[0]);img.style.display='block'};
+load($('#bgf'),$('#bg'));load($('#artf'),$('#art'));
+all('.note').forEach(n=>n.onclick=()=>n.setAttribute('aria-pressed',n.getAttribute('aria-pressed')!=='true'));
+let price=120,call=0;const calls=all('.calls span');
+function show(){const p=$('#price');p.textContent=price;p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop');calls.forEach((c,i)=>c.classList.toggle('on',i<call));$('#hammer').disabled=call===3}
+all('[data-add]').forEach(b=>b.onclick=()=>{price+=+b.dataset.add;call=0;$('#by').textContent='إنت مزوّد';show()});
+$('#hammer').onclick=()=>{call++;show()};
+</script>
+</body>
+</html>
