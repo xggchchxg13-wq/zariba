@@ -113,6 +113,39 @@ function pickedBid(v, me, ui) {
     : `<p class="hint">المختار ${total}${unit}، ومحتاج ${min} على الأقل</p>`;
 }
 
+// ورق فلوس مقلوب على الترابيزة. الورقة الجديدة بس هي اللي بتتحرك وهي بتنزل
+const shown = new Map();
+function downCards(key, count, tags = []) {
+  const before = shown.get(key) || 0;
+  shown.set(key, count);
+  const cards = Array.from({ length: count }, (_, i) => `<span class="down ${i >= before ? 'in' : ''}" style="--r:${((i * 37) % 21) - 10}deg;--d:${Math.max(0, i - before) * 110}ms"><img src="art/back-money.webp" alt="">${tags[i] || ''}</span>`).join('');
+  return `<div class="downs ${count ? '' : 'none'}">${cards || '<span class="slot">مكان الورق</span>'}</div>`;
+}
+const countOf = (p, animal) => p.herd.filter(c => c.kind !== 'pedigree' && c.animal === animal).length;
+function duelSide(v, ui, id, animal, n, key, count, note) {
+  const p = v.players.find(x => x.id === id);
+  const card = { kind: animal === 'rat' ? 'rat' : 'animal', animal };
+  return `<div class="side">
+    <div class="side-who">${faceOf(ui, p)}<b>${esc(p.name)}</b></div>
+    <div class="stake n${n}">${Array.from({ length: n }, () => cardHTML(card, 'mini')).join('')}</div>
+    ${downCards(key, count)}
+    <p class="tally">${note}</p>
+  </div>`;
+}
+// المقايضة: الطرفين قصاد بعض، كروت الحيوان في النص، وتحت كل واحد ورقه المقلوب
+function duel(v, ui, { from, target, animal, n, key, offer, counter, fromNote, targetNote, title, controls }) {
+  return `<div class="arena solo duel"><div class="panel">
+    <h2>${title}</h2>
+    <div class="versus">
+      ${duelSide(v, ui, from, animal, n, key + '-a', offer, fromNote)}
+      <span class="vs" aria-hidden="true">ضد</span>
+      ${duelSide(v, ui, target, animal, n, key + '-b', counter, targetNote)}
+    </div>
+    ${controls}
+  </div></div>`;
+}
+const tallyText = n => (n ? `حط ${n} ورقة` : 'لسه ما حطش ورق');
+
 function stage(v, me, ui, nameOf) {
   const { picked, draft } = ui;
   const state = v;
@@ -130,11 +163,20 @@ function stage(v, me, ui, nameOf) {
     const mineTurn = cur.id === me;
     if (!mineTurn) return box(`<div class="card back" role="img" aria-label="ضهر الكارت"><div class="cardback"><span class="wordmark">زريبه</span></div></div>`, `<h2>دور ${esc(cur.name)}</h2><p>مستنيين يقلب كارت أو يقايض.</p>`);
     const pairs = tradeablePairs(v, me).filter(x => ph.type === 'turn' || (x.target === ph.target && x.animal === ph.animal));
+    if (draft && pairs.some(x => x.target === draft.target && x.animal === draft.animal)) {
+      const mineP = v.players.find(p => p.id === me), other = v.players.find(p => p.id === draft.target);
+      const n = countOf(mineP, draft.animal) === 2 && countOf(other, draft.animal) === 2 ? 2 : 1;
+      const worth = sum(mineP.money.filter(m => picked.has(m.id)));
+      return duel(v, ui, { from: me, target: draft.target, animal: draft.animal, n, key: `draft-${v.log.length}-${draft.target}-${draft.animal}`,
+        offer: picked.size, counter: 0, title: `هتقايض ${nameOf(draft.target)} على ${NAME[draft.animal]}`,
+        fromNote: picked.size ? `${picked.size} ورقة، قيمتهم ${worth} (إنت بس اللي شايف)` : 'دوس على ورقك من تحت', targetNote: 'مستني عرضك',
+        controls: `<div class="row"><button class="btn g" data-do="trade">ابعت العرض (${picked.size} ورقة)</button><button class="btn q" data-pair="${draft.target}|${draft.animal}">رجوع</button></div>` });
+    }
     const tradeUI = pairs.length ? `<div class="pick" aria-label="قايض على">${pairs.map(x => {
       const on = draft && draft.target === x.target && draft.animal === x.animal;
       return `<button data-pair="${x.target}|${x.animal}" aria-pressed="${!!on}"><img src="${x.animal === 'rat' ? 'art/rat.webp' : `art/${x.animal}.webp`}" alt="">${NAME[x.animal]} مع ${nameOf(x.target)}</button>`;
     }).join('')}</div>
-      ${draft ? `<p>اختار ورق فلوس من تحت كعرض سري، وبعدين:</p><button class="btn g" data-do="trade">ابعت العرض (${picked.size} ورقة)</button>` : ''}` : '<p>مفيش حاجة تقايض عليها دلوقتي.</p>';
+` : '<p>مفيش حاجة تقايض عليها دلوقتي.</p>';
     if (ph.type === 'retrade') return box('', `<h2>تعادل!</h2><p>اتعادلتوا، عيد العرض مرة كمان. لو اتعادلتوا تاني الحيوان ليك ببلاش.</p>${tradeUI}`);
     return box(`<div class="card back" role="img" aria-label="ضهر الكارت"><div class="cardback"><span class="wordmark">زريبه</span></div></div>`, `<h2>دورك يا ${esc(cur.name)}</h2>
       ${v.deckCount ? '<button class="btn" data-do="reveal">اقلب كارت للمزاد</button><p>أو قايض:</p>' : '<p>الكوتشينة خلصت، قايض بس.</p>'}${tradeUI}`);
@@ -178,20 +220,34 @@ function stage(v, me, ui, nameOf) {
 
   if (ph.type === 'rat') {
     const who = ph.order[ph.pos % ph.order.length];
-    return box(cardHTML(ph.card, 'stage'), `<h2>الفار طلع!</h2><p>جنبه ${ph.potCount} ورقة فلوس مقلوبة.</p>${who === me
-      ? `<p>حط ورقة وعدّيه، ولا خده بالفلوس اللي جنبه.</p><div class="row"><button class="btn g" data-do="ratPass">حط الورقة وعدّي</button><button class="btn r" data-do="ratTake">خد الفار والفلوس</button></div>`
-      : `<b>الدور على ${nameOf(who)}</b>`}`);
+    let from = 0;
+    v.log.forEach((e, i) => { if (e.t === 'reveal') from = i; });
+    const tags = v.log.slice(from).filter(e => e.t === 'ratPass').map(e => faceOf(ui, v.players.find(p => p.id === e.by)));
+    return `<div class="arena solo ratpit"><div class="panel">
+      <h2>الفار طلع!</h2>
+      <div class="rat-spot">${cardHTML(ph.card, 'stage')}${downCards(`rat-${ph.card.uid}`, ph.potCount, tags)}</div>
+      <p class="pot-count" role="status"><b>${ph.potCount}</b> ورقة على الفار</p>
+      ${who === me
+        ? `<p>اختار ورقة واحدة من تحت وحطها وعدّي، ولا خد الفار بكل اللي عليه.</p><div class="row"><button class="btn g" data-do="ratPass">حط الورقة وعدّي</button><button class="btn r" data-do="ratTake">خد الفار والفلوس</button></div>`
+        : `<p>الدور على ${nameOf(who)}</p>`}
+    </div></div>`;
   }
 
   if (ph.type === 'trade') {
-    const n = ph.n > 1 ? `${ph.n} ` : '';
     const isRat = ph.animal === 'rat';
-    const sample = { kind: isRat ? 'rat' : 'animal', animal: ph.animal };
-    return box(cardHTML(sample, 'stage'), ph.target === me
-      ? `<h2>${nameOf(ph.from)} ${isRat ? 'عايز يدّيك' : 'عايز منك'} ${n}${NAME[ph.animal]}</h2><p>حط ${ph.offerCount} ورقة مقلوبة. تقبل وتاخدهم، ولا تحط عرض من عندك والأعلى يكسب؟</p>
-         <div class="row"><button class="btn" data-do="accept">اقبل</button><button class="btn g" data-do="counter">اتحدى بـ ${picked.size} ورقة</button></div>`
-      : ph.from === me ? `<h2>عرضك اتبعت</h2><p>${sum(ph.offer)} في ${ph.offerCount} ورقة. مستني ${nameOf(ph.target)}.</p>`
-      : `<h2>مقايضة على ${NAME[ph.animal]}</h2><p>${nameOf(ph.from)} ضد ${nameOf(ph.target)}.</p>`);
+    const mineTarget = ph.target === me;
+    const offerAt = v.log.map(e => e.t).lastIndexOf('tradeOffer');
+    const answer = mineTarget ? picked.size : 0;
+    const worth = mineTarget ? sum(v.players.find(p => p.id === me).money.filter(m => picked.has(m.id))) : 0;
+    const controls = mineTarget
+      ? `<p>تقبل وتاخد ورقه، ولا تختار ورق من تحت وتتحداه والأعلى يكسب؟</p><div class="row"><button class="btn" data-do="accept">اقبل العرض</button><button class="btn g" data-do="counter">اتحدى بـ ${picked.size} ورقة</button></div>`
+      : `<p>مستنيين ${nameOf(ph.target)} يقبل أو يتحدى.</p>`;
+    return duel(v, ui, { from: ph.from, target: ph.target, animal: ph.animal, n: ph.n, key: `trade-${offerAt}`,
+      offer: ph.offerCount, counter: answer,
+      title: `${nameOf(ph.from)} بيقايض ${nameOf(ph.target)} على ${ph.n > 1 ? 'كارتين ' : ''}${NAME[ph.animal]}${isRat ? ' (اللي يدفع أكتر يتخلص منه)' : ''}`,
+      fromNote: ph.from === me ? `${ph.offerCount} ورقة، قيمتهم ${sum(ph.offer)}` : tallyText(ph.offerCount),
+      targetNote: mineTarget && answer ? `${answer} ورقة، قيمتهم ${worth}` : tallyText(answer),
+      controls });
   }
   return box('', '');
 }

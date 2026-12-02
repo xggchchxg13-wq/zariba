@@ -138,6 +138,10 @@ function render() {
   else if (S.room && S.view) app.innerHTML = gameHTML();
   else app.innerHTML = homeHTML();
   document.body.classList.toggle('still', !!app.querySelector('main.table'));
+  // أول ما مقايضة أو فار يبدأ، انزل للمشهد لوحدك
+  const scene = app.querySelector('.duel h2, .ratpit h2')?.textContent || '';
+  if (scene && scene !== render.scene) app.querySelector('.duel, .ratpit').scrollIntoView({ block: 'end', behavior: 'smooth' });
+  render.scene = scene;
   if (keepFocus) app.querySelector(`[name="${keepFocus}"]`)?.focus();
 }
 
