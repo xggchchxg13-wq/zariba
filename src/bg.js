@@ -18,6 +18,7 @@ function make(z) {
 if (img && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let front = make(-1), back = make(-2), swapping = false;
   img.style.zIndex = -3;
+  back.preload = 'none';
   img.after(back, front);
 
   front.addEventListener('playing', () => { front.style.opacity = 1; }, { once: true });

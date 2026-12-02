@@ -30,7 +30,9 @@ export async function signUp(name, password) {
 export const signOut = () => sb.auth.signOut();
 
 export async function call(op, body = {}) {
-  const { data, error } = await sb.functions.invoke(FUNCTION, { body: { op, ...body } });
+  let timer;
+  const late = new Promise((_, no) => (timer = setTimeout(() => no(new Error('السيرفر اتأخر، جرّب تاني')), 20000)));
+  const { data, error } = await Promise.race([sb.functions.invoke(FUNCTION, { body: { op, ...body } }), late]).finally(() => clearTimeout(timer));
   if (error) {
     let msg = 'مش قادر أوصل للسيرفر، جرّب تاني';
     try { msg = (await error.context.json()).error || msg; } catch {}
@@ -38,3 +40,6 @@ export async function call(op, body = {}) {
   }
   return data;
 }
+
+// طلب خفيف يصحّي دالة السيرفر عشان أول حركة ما تستناش
+export const warm = () => fetch(`${URL}/functions/v1/${FUNCTION}`, { method: 'OPTIONS' }).catch(() => {});

@@ -4,8 +4,8 @@
   --walnut:#4a2812; --walnut2:#6b3a1a; --walnut3:#8a5228; --oak:#b77a3e; --oak2:#d29a5a;
   --baize:#9b2f3a; --baize2:#5e1620; --brass:#f2c35a; --brass2:#b8862b; --mist:#f3d6d9; --felt-shade:rgba(0,0,0,.45);
   /* wood grain: stretched fractal noise turned into dark streaks over a plank colour */
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.22' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .08 0 0 0 0 .02 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='600' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
-  --knots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.012 0.05' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .85 0 0 0 0 .6 0 0 1.1 0 -.55'/%3E%3C/filter%3E%3Crect width='300' height='120' filter='url(%23k)'/%3E%3C/svg%3E");
+  --grain:url("../art/grain.webp");
+  --knots:none;
   /* planks: a seam every 26px with a light lip under it */
   --planks:repeating-linear-gradient(180deg,transparent 0 24px,rgba(0,0,0,.38) 24px 25px,rgba(255,225,170,.16) 25px 26px);
 }
@@ -220,3 +220,9 @@ body:has(.dropzone) .note img{pointer-events:none;-webkit-user-drag:none}
 .splash .wordmark{font-size:clamp(64px,17vw,180px);animation:shout .6s cubic-bezier(.2,1.5,.4,1)}
 @keyframes shout{from{transform:scale(.3) rotate(8deg)}}
 @keyframes fade{0%,75%{opacity:1}100%{opacity:0}}
+
+/* waiting for the server: the press is acknowledged at once */
+body.loading::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;z-index:30;background:linear-gradient(90deg,transparent,var(--logo),transparent) 0 0/40% 100% no-repeat,var(--walnut);animation:slide 1s linear infinite}
+@keyframes slide{from{background-position:-60% 0,0 0}to{background-position:160% 0,0 0}}
+button.wait{filter:brightness(.8);pointer-events:none}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}

@@ -103,9 +103,8 @@ const ops: Record<string, (me: Player, body: any) => Promise<unknown>> = {
       if (over) Object.assign(patch, { ended_at: new Date().toISOString(), winner_ids: next.winnerIds, scores: next.phase.scores });
       const { data: saved } = await db.from('games').update(patch).eq('id', gameId).eq('seq', g.seq).select('id');
       if (!saved?.length) continue; // حد تاني لعب في نفس اللحظة: نعيد على الحالة الجديدة
-      await writeViews(gameId, next);
-      if (over) await saveRoom(g.room_code, { status: 'done' });
-      return { seq: next.seq };
+      await Promise.all([writeViews(gameId, next), over ? saveRoom(g.room_code, { status: 'done' }) : null]);
+      return { seq: next.seq, view: viewFor(next, me.id) };
     }
     oops('الترابيزة زحمة، جرّب تاني');
   },
@@ -116,12 +115,16 @@ Deno.serve(async req => {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   const { data: { user } } = await db.auth.getUser(token);
   if (!user) return json({ error: 'سجّل دخول الأول' }, 401);
-  const { data: profile } = await db.from('profiles').select('name').eq('id', user.id).single();
-  if (!profile) return json({ error: 'الحساب ناقص' }, 400);
   try {
     const body = await req.json();
     const op = ops[body?.op] ?? oops('طلب مش معروف');
-    return json(await op({ id: user.id, name: profile.name }, body));
+    // الاسم محتاجينه للأوض بس، مش في كل حركة
+    let name = '';
+    if (body.op === 'createRoom' || body.op === 'joinRoom') {
+      const { data: profile } = await db.from('profiles').select('name').eq('id', user.id).single();
+      name = profile?.name ?? oops('الحساب ناقص');
+    }
+    return json(await op({ id: user.id, name }, body));
   } catch (e) {
     if (e instanceof Oops) return json({ error: e.message }, 400);
     console.error(e);

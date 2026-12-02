@@ -1,5 +1,5 @@
 // زريبه أونلاين: الدخول، الأوض، الترابيزة، والسجل.
-import { sb, signIn, signUp, signOut, call } from './net.js';
+import { sb, signIn, signUp, signOut, call, warm } from './net.js';
 import { tableHTML, tableClick, bindBidInput, bindDrag, splash, logText, esc } from './table.js';
 import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
@@ -138,6 +138,10 @@ function render() {
   else if (S.room && S.view) app.innerHTML = gameHTML();
   else app.innerHTML = homeHTML();
   document.body.classList.toggle('still', !!app.querySelector('main.table'));
+  const stageCard = app.querySelector('.card.stage');
+  const face = stageCard?.querySelector('img')?.getAttribute('src') || '';
+  if (face && face === render.face) stageCard.style.animation = 'none';
+  render.face = face;
   // أول ما مقايضة أو فار يبدأ، انزل للمشهد لوحدك
   const scene = app.querySelector('.duel h2, .ratpit h2')?.textContent || '';
   if (scene && scene !== render.scene) app.querySelector('.duel, .ratpit').scrollIntoView({ block: 'end', behavior: 'smooth' });
@@ -169,38 +173,79 @@ function keepPicks(view) {
   for (const id of ui.picked) if (!mine.has(id)) ui.picked.delete(id);
   ui.draft = null;
 }
+// أي شاشة جديدة تيجي (من الرد، أو التحديث اللحظي، أو السؤال الدوري) بتعدّي من هنا. القديم والمكرر يتهمل
+function applyView(view, gameId) {
+  if (!view || gameId !== S.room?.game_id) return false;
+  if (S.view?.gameId === gameId && view.seq <= S.view.seq) return false;
+  S.view = { ...view, gameId };
+  keepPicks(S.view);
+  return true;
+}
 async function loadView(gameId) {
   const { data } = await sb.from('game_views').select('view,seq').eq('game_id', gameId).eq('user_id', S.user.id).maybeSingle();
-  if (data && (!S.view || data.seq >= S.view.seq || S.view.gameId !== gameId)) { const moved = !S.view || S.view.seq !== data.view.seq; S.view = { ...data.view, gameId }; if (moved) keepPicks(S.view); }
+  return applyView(data?.view, gameId);
+}
+async function applyRoom(room) {
+  const changed = JSON.stringify(room) !== JSON.stringify(S.room);
+  const finished = room.status === 'done' && S.room?.status !== 'done';
+  S.room = room;
+  if (room.players.some(p => !(p.id in S.avatars))) await loadAvatars(room.players.map(p => p.id));
+  const moved = room.game_id && S.view?.gameId !== room.game_id ? await loadView(room.game_id) : false;
+  if (finished) loadGames();
+  if (changed || moved) render();
+}
+// لو التحديث اللحظي اتأخر أو وقع (بيحصل على الموبايل) بنسأل السيرفر بنفسنا
+let syncing = false;
+async function sync() {
+  if (syncing || S.sending || !S.user || !S.room || document.hidden) return;
+  syncing = true;
+  try {
+    const code = S.room.code, gameId = S.room.game_id;
+    if (S.room.status === 'playing' && S.view) {
+      const { data } = await sb.from('game_views').select('seq').eq('game_id', gameId).eq('user_id', S.user.id).maybeSingle();
+      if (data && data.seq > S.view.seq && !S.sending && (await loadView(gameId))) render();
+    } else {
+      const { data } = await sb.from('rooms').select('*').eq('code', code).maybeSingle();
+      if (data && S.room?.code === code) await applyRoom(data);
+    }
+  } catch {} finally { syncing = false; }
+}
+setInterval(sync, 2500);
+setInterval(() => { if (S.room && !document.hidden) warm(); }, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.room) { warm(); sync(); } });
+
+// الأوضة بتتقرا من الداتابيز مباشرة، أسرع من إنها تعدّي على الدالة
+async function openRoom(code) {
+  const { data: room } = await sb.from('rooms').select('*').eq('code', code).maybeSingle();
+  if (!room) throw new Error('الأوضة دي مش موجودة');
+  S.room = room; S.view = null; setUrlRoom(room.code);
+  await Promise.all([loadAvatars(room.players.map(p => p.id)), room.game_id ? loadView(room.game_id) : null]);
+  watchRoom(room.code); preload(); render();
 }
 async function enterRoom(code) {
   S.err = '';
   const room = await call('joinRoom', { code });
-  S.room = room; S.view = null; setUrlRoom(room.code);
-  await loadAvatars(room.players.map(p => p.id));
-  if (room.game_id) await loadView(room.game_id);
-  watchRoom(room.code); render();
+  await openRoom(room.code);
+}
+// صور الكروت تتحمّل مرة واحدة من بدري بدل ما كل كارت يستنى أول ما يظهر
+function preload() {
+  if (preload.done) return; preload.done = true;
+  const animals = ['rooster', 'goose', 'cat', 'dog', 'sheep', 'goat', 'donkey', 'pig', 'cow', 'horse'];
+  const files = [...animals, ...animals.map(a => 'ped-' + a), 'rat', 'back-money', ...[0, 10, 20, 50, 100, 200, 500].map(v => 'money-' + v)];
+  preload.keep = files.map(f => Object.assign(new Image(), { src: `art/${f}.webp` }));
 }
 function watchRoom(code) {
   roomChannel && sb.removeChannel(roomChannel);
   roomChannel = sb.channel('room-' + code)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${code}` }, async ({ eventType, new: room }) => {
-      if (eventType === 'DELETE') return;
-      const newGame = room.game_id && room.game_id !== S.room?.game_id;
-      S.room = room;
-      if (room.players.some(p => !(p.id in S.avatars))) await loadAvatars(room.players.map(p => p.id));
-      if (newGame || (room.game_id && !S.view)) await loadView(room.game_id);
-      if (room.status === 'done') loadGames();
-      render();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${code}` }, ({ eventType, new: room }) => {
+      if (eventType !== 'DELETE' && S.room?.code === code) applyRoom(room);
     }).subscribe();
 }
 function watchViews() {
   viewChannel && sb.removeChannel(viewChannel);
   viewChannel = sb.channel('views-' + S.user.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'game_views', filter: `user_id=eq.${S.user.id}` }, ({ new: row }) => {
-      if (!row?.view || row.game_id !== S.room?.game_id) return;
-      if (S.view && S.view.gameId === row.game_id && row.seq <= S.view.seq) return;
-      S.view = { ...row.view, gameId: row.game_id }; keepPicks(S.view); render();
+      if (applyView(row?.view, row?.game_id)) render();
     }).subscribe();
 }
 function leaveRoomLocal() {
@@ -213,17 +258,59 @@ async function onSession(session) {
   if (!S.user) { S.room = null; S.view = null; return render(); }
   const { data } = await sb.from('profiles').select('name').eq('id', S.user.id).maybeSingle();
   S.name = data?.name ?? '';
-  await loadAvatars([S.user.id]);
-  watchViews(); loadGames();
+  render();
+  warm(); watchViews(); loadGames();
+  loadAvatars([S.user.id]).then(render);
   const code = roomFromUrl();
   if (code) { try { await enterRoom(code); } catch (e) { S.err = e.message; setUrlRoom(null); } }
   render();
 }
 
 // ---------- الضغطات ----------
-async function busy(fn) {
-  if (S.busy) return; S.busy = true;
-  try { await fn(); } catch (e) { S.err = e.message; toast(e.message); render(); } finally { S.busy = false; }
+async function busy(fn, button) {
+  if (S.busy) return toast('ثانية واحدة، لسه بيحمّل…');
+  S.busy = true; waiting(button, true);
+  try { await fn(); } catch (e) { S.err = e.message; toast(e.message); render(); } finally { S.busy = false; waiting(button, false); }
+}
+// علامة إن الضغطة وصلت
+function waiting(button, on) {
+  document.body.classList.toggle('loading', on);
+  button?.classList.toggle('wait', on);
+}
+// الحركات البسيطة بتبان على شاشتك فورًا قبل رد السيرفر. لو السيرفر رفض، بنرجع للي كان
+function guess(a) {
+  const v = structuredClone(S.view), ph = v.phase;
+  if (a.type === 'bid' && ph.type === 'auction' && a.amount > ph.bid) {
+    Object.assign(ph, { bid: a.amount, bidder: S.user.id, calls: 0 });
+    v.log.push({ n: v.log.length + 1, t: 'bid', by: S.user.id, amount: a.amount, mode: ph.mode });
+  } else if (a.type === 'call' && ph.type === 'auction' && ph.calls < 2) ph.calls++;
+  else return null;
+  return v;
+}
+async function move(action) {
+  if (S.sending) return toast('حركتك اللي فاتت لسه بتتبعت…');
+  const before = S.view, gameId = before.gameId;
+  const shown = guess(action);
+  const keep = new Set(ui.picked);
+  S.sending = true;
+  if (shown) { S.view = shown; render(); }
+  document.body.classList.add('loading', 'sending');
+  try {
+    const res = await call('act', { gameId, action });
+    S.sending = false;
+    // السيرفر الجديد بيرجّع الشاشة مع الرد، والقديم لأ
+    if (res?.view) applyView(res.view, gameId); else await loadView(gameId);
+    if (shown && S.view === shown) await loadView(gameId);
+  } catch (e) {
+    if (S.view === shown) { S.view = before; ui.picked = keep; }
+    toast(e.message);
+    S.sending = false;
+    await loadView(gameId).catch(() => {});
+  } finally {
+    S.sending = false;
+    document.body.classList.remove('loading', 'sending');
+    render();
+  }
 }
 
 app.addEventListener('submit', e => {
@@ -266,18 +353,18 @@ app.addEventListener('click', e => {
     switch (go) {
       case 'pick': S.picking = !S.picking; break;
       case 'logout': leaveRoomLocal(); await signOut(); break;
-      case 'create': { const { code } = await call('createRoom', { options: DEFAULT_OPTIONS }); await enterRoom(code); break; }
+      case 'create': { const { code } = await call('createRoom', { options: DEFAULT_OPTIONS }); await openRoom(code); break; }
       case 'copy': await navigator.clipboard.writeText(shareLink(S.room.code)).then(() => toast('اللينك اتنسخ، ابعته لصحابك'), () => toast(shareLink(S.room.code))); break;
       case 'leave': await call('leaveRoom', { code: S.room.code }); leaveRoomLocal(); break;
-      case 'start': case 'again': await call('start', { code: S.room.code }); break;
+      case 'start': case 'again': { await call('start', { code: S.room.code }); const { data } = await sb.from('rooms').select('*').eq('code', S.room.code).single(); await applyRoom(data); break; }
       case 'home': S.route = 'home'; S.detail = null; if (S.room?.status !== 'playing') leaveRoomLocal(); else { leaveRoomLocal(); } loadGames(); break;
     }
     render();
-  });
+  }, go === 'pick' ? null : b);
   if (!S.view) return;
   const out = tableClick(b, ui, toast);
   if (out === 'ui') return render();
-  if (out) busy(async () => { await call('act', { gameId: S.view.gameId, action: out }); await loadView(S.view.gameId); render(); });
+  if (out) { b.classList.add('wait'); move(out); }
 });
 
 bindBidInput(app, ui);
