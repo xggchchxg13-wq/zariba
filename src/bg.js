@@ -1,11 +1,14 @@
-// خلفية متحركة: art/bg.mp4 بيتعرض مكان الصورة ويتعاد. نسختين بيتبادلوا بتلاشي
+// خلفية متحركة: art/bg.mp4 (أو bg-mobile.mp4) بيتعرض مكان الصورة ويتعاد. نسختين بيتبادلوا بتلاشي
 // في آخر نص ثانية عشان نقطة الإعادة ما تبانش. لو الفيديو ما اشتغلش، الصورة بتفضل.
 const FADE = 0.6;
 const img = document.querySelector('img.bg');
+// الشاشة الطولية (موبايل) ليها فيديو طولي، عشان الجناب ما تتقصش
+const tall = matchMedia('(orientation: portrait)');
+const source = () => (tall.matches ? 'art/bg-mobile.mp4' : 'art/bg.mp4');
 
 function make(z) {
   const v = document.createElement('video');
-  Object.assign(v, { muted: true, playsInline: true, preload: 'auto', className: 'bg', src: 'art/bg.mp4' });
+  Object.assign(v, { muted: true, playsInline: true, preload: 'auto', className: 'bg', src: source() });
   v.setAttribute('muted', '');
   v.setAttribute('aria-hidden', 'true');
   v.style.cssText = `opacity:0;z-index:${z}`;
@@ -40,5 +43,10 @@ if (img && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // احتياطي لو التحديثات اتأخرت والفيديو خلص
     v.addEventListener('ended', () => { if (v === front) { v.currentTime = 0; v.play().catch(() => {}); } });
   }
+  // لو الموبايل اتلف، بدّل الفيديو
+  tall.addEventListener('change', () => {
+    back.pause(); back.style.opacity = 0; back.src = source();
+    front.src = source(); front.style.opacity = 1; front.play().catch(() => {});
+  });
   front.play().catch(() => { front.remove(); back.remove(); });
 }
