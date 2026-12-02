@@ -110,3 +110,9 @@ main.table{grid-template-columns:minmax(0,1fr)}
 }
 .dockin .hint{color:var(--brass);background:var(--walnut);border-radius:99px;padding:4px 14px}
 @media(max-width:640px){.dockin>.btn,.dockin>.hint{order:-1}.dockin .hint{font-size:12px;padding:2px 10px}}
+
+/* bid history rows: the amount sits inside the pill with room to breathe, all amounts in one column */
+.feed li{padding:3px;padding-inline-end:6px;gap:8px;min-height:34px}
+.feed li b{margin-inline-start:auto;min-width:3.2em;padding:3px 8px 1px;text-align:center;line-height:1.2;font-variant-numeric:tabular-nums;background:var(--walnut);color:var(--brass);border-radius:99px}
+.feed li:first-child b{background:var(--baize);color:var(--white)}
+@media(max-width:640px){.feed li{min-height:28px;gap:6px}.feed li b{font-size:15px;min-width:2.8em;padding:2px 6px 0}}
