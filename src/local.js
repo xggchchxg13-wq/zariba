@@ -70,9 +70,6 @@ function setupHTML() {
     <p>جيم تجريبي على جهاز واحد: اكتبوا أساميكم وكل واحد يلعب دوره.</p>
     <div class="names">${names.map((n, i) => nameRow(n, i)).join('')}</div>
     <div class="row"><button class="btn q" data-do="addName">زوّد لاعب</button><button class="btn q" data-do="dropName">شيل لاعب</button></div>
-    <div class="opts">
-      ${opt('rats', 'الفيران')}${opt('pedigree', 'كروت السلالة')}${opt('moneyScores', 'الفلوس بنقط')}
-    </div>
     <p class="err" id="err"></p>
     <button class="btn" data-do="start">ابدأ الجيم</button>
   </section>`;
@@ -235,7 +232,7 @@ app.addEventListener('click', e => {
       if (names.some(n => !n)) return (document.getElementById('err').textContent = 'اكتب اسم كل لاعب');
       if (new Set(names).size !== names.length) return (document.getElementById('err').textContent = 'كل لاعب لازم اسمه مختلف');
       localStorage.setItem(KEY + '.names', JSON.stringify(names));
-      const options = Object.fromEntries([...app.querySelectorAll('[data-opt]')].map(i => [i.dataset.opt, i.checked]));
+      const options = DEFAULT_OPTIONS;
       state = newGame({ players: names.map((name, i) => ({ id: 'p' + i, name })), options, seed: Date.now() });
       me = state.players[0].id; save(); return render();
     }

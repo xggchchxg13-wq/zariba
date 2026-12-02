@@ -5,7 +5,7 @@ import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
 const app = document.getElementById('app');
 const ui = { picked: new Set(), draft: null };
-const S = { user: null, name: '', route: 'home', authMode: 'in', room: null, view: null, games: null, detail: null, busy: false, err: '' };
+const S = { user: null, name: '', route: 'home', authMode: 'in', room: null, view: null, games: null, detail: null, busy: false, err: '', avatars: {}, picking: false };
 let roomChannel = null, viewChannel = null;
 
 function toast(msg) {
@@ -13,7 +13,14 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('on');
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600);
 }
-const OPT_LABELS = { rats: 'الفيران', pedigree: 'كروت السلالة', moneyScores: 'الفلوس بنقط' };
+// صور الحساب: من حيوانات اللعبة بس
+const AVATARS = ['rooster', 'goose', 'cat', 'dog', 'sheep', 'goat', 'donkey', 'pig', 'cow', 'horse', 'rat'];
+const AVATAR_NAME = { ...NAME };
+// صورة اللاعب أو أول حرف من اسمه لو لسه ما اختارش
+function faceHTML(id, name) {
+  const a = S.avatars[id];
+  return a ? `<span class="face pic"><img src="art/${a}.webp" alt=""></span>` : `<span class="face">${esc(name[0])}</span>`;
+}
 const roomFromUrl = () => new URLSearchParams(location.search).get('room')?.toUpperCase() || null;
 function setUrlRoom(code) {
   const u = new URL(location.href);
@@ -49,7 +56,9 @@ function stats(games) {
 function homeHTML() {
   const g = S.games;
   const st = g ? stats(g) : null;
-  return `<header class="top"><span class="mark">زريبه</span><div class="seats"><span>أهلًا يا ${esc(S.name)}</span><button class="chip" data-go="logout">خروج</button></div></header>
+  return `<header class="top"><span class="mark">زريبه</span><div class="seats"><button class="me-btn" data-go="pick" aria-expanded="${S.picking}" aria-label="غيّر صورتك">${faceHTML(S.user.id, S.name)}<span>أهلًا يا ${esc(S.name)}</span></button><button class="chip" data-go="logout">خروج</button></div></header>
+  ${S.picking ? `<section class="setup picker" aria-label="اختار صورتك"><h2 class="logo small">اختار صورتك</h2>
+    <div class="avatars">${AVATARS.map(a => `<button data-avatar="${a}" aria-pressed="${S.avatars[S.user.id] === a}" aria-label="${AVATAR_NAME[a]}"><img src="art/${a}.webp" alt=""><span>${AVATAR_NAME[a]}</span></button>`).join('')}</div></section>` : ''}
   <main class="home">
     <section class="setup">
       <h2 class="logo small">العب</h2>
@@ -73,9 +82,8 @@ function lobbyHTML() {
     <p>كود الأوضة</p>
     <div class="code">${esc(r.code)}</div>
     <button class="btn q" data-go="copy">انسخ لينك الدعوة</button>
-    <ol class="lobby">${r.players.map(p => `<li><span class="face">${esc(p.name[0])}</span>${esc(p.name)}${p.id === r.host ? '<small>صاحب الأوضة</small>' : ''}</li>`).join('')}</ol>
+    <ol class="lobby">${r.players.map(p => `<li>${faceHTML(p.id, p.name)}${esc(p.name)}${p.id === r.host ? '<small>صاحب الأوضة</small>' : ''}</li>`).join('')}</ol>
     <p>${r.players.length} من 6 لاعبين${r.players.length < 3 ? '، محتاجين 3 على الأقل' : ''}</p>
-    <div class="opts">${Object.entries(OPT_LABELS).map(([k, l]) => `<label class="opt"><input type="checkbox" data-opt="${k}" ${r.options?.[k] ?? DEFAULT_OPTIONS[k] ? 'checked' : ''} ${host ? '' : 'disabled'}>${l}</label>`).join('')}</div>
     ${host ? `<button class="btn" data-go="start">ابدأ الجيم</button>` : '<p>مستنيين صاحب الأوضة يبدأ.</p>'}
     <p class="err" role="alert">${esc(S.err)}</p>
   </section></main>`;
@@ -84,6 +92,7 @@ function lobbyHTML() {
 function gameHTML() {
   const r = S.room, v = S.view;
   v.overActions = `<div class="row">${r.host === S.user.id ? '<button class="btn" data-go="again">جيم تاني بنفس الناس</button>' : '<p>صاحب الأوضة يقدر يبدأ جيم تاني.</p>'}<button class="btn q" data-go="home">الرئيسية</button></div>`;
+  ui.face = faceHTML;
   return tableHTML(v, S.user.id, ui, `<span>أوضة ${esc(r.code)}</span><button class="chip" data-go="home">الرئيسية</button>`);
 }
 
@@ -121,6 +130,12 @@ function render() {
 }
 
 // ---------- البيانات ----------
+async function loadAvatars(ids) {
+  const want = ids.filter(Boolean);
+  if (!want.length) return;
+  const { data } = await sb.from('profiles').select('id,avatar').in('id', want);
+  for (const p of data || []) S.avatars[p.id] = p.avatar;
+}
 async function loadGames() {
   const { data } = await sb.from('games').select('id,players,started_at,ended_at,winner_ids').not('ended_at', 'is', null).order('ended_at', { ascending: false }).limit(50);
   S.games = data || []; render();
@@ -133,6 +148,7 @@ async function enterRoom(code) {
   S.err = '';
   const room = await call('joinRoom', { code });
   S.room = room; S.view = null; setUrlRoom(room.code);
+  await loadAvatars(room.players.map(p => p.id));
   if (room.game_id) await loadView(room.game_id);
   watchRoom(room.code); render();
 }
@@ -143,6 +159,7 @@ function watchRoom(code) {
       if (eventType === 'DELETE') return;
       const newGame = room.game_id && room.game_id !== S.room?.game_id;
       S.room = room;
+      if (room.players.some(p => !(p.id in S.avatars))) await loadAvatars(room.players.map(p => p.id));
       if (newGame || (room.game_id && !S.view)) await loadView(room.game_id);
       if (room.status === 'done') loadGames();
       render();
@@ -167,6 +184,7 @@ async function onSession(session) {
   if (!S.user) { S.room = null; S.view = null; return render(); }
   const { data } = await sb.from('profiles').select('name').eq('id', S.user.id).maybeSingle();
   S.name = data?.name ?? '';
+  await loadAvatars([S.user.id]);
   watchViews(); loadGames();
   const code = roomFromUrl();
   if (code) { try { await enterRoom(code); } catch (e) { S.err = e.message; setUrlRoom(null); } }
@@ -196,14 +214,14 @@ app.addEventListener('submit', e => {
   });
 });
 
-app.addEventListener('change', e => {
-  const i = e.target.closest('[data-opt]'); if (!i || !S.room) return;
-  const options = Object.fromEntries([...app.querySelectorAll('[data-opt]')].map(x => [x.dataset.opt, x.checked]));
-  busy(() => call('setOptions', { code: S.room.code, options }));
-});
-
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.type === 'submit' && b.form) return;
+  if (b.dataset.avatar) return busy(async () => {
+    const avatar = b.dataset.avatar;
+    const { error } = await sb.from('profiles').update({ avatar }).eq('id', S.user.id);
+    if (error) throw new Error('مقدرتش أحفظ الصورة، جرّب تاني');
+    S.avatars[S.user.id] = avatar; S.picking = false; render();
+  });
   if (b.dataset.auth) { S.authMode = b.dataset.auth; S.err = ''; return render(); }
   const go = b.dataset.go;
   if (b.dataset.game) return busy(async () => {
@@ -213,6 +231,7 @@ app.addEventListener('click', e => {
   if (go) return busy(async () => {
     S.err = '';
     switch (go) {
+      case 'pick': S.picking = !S.picking; break;
       case 'logout': leaveRoomLocal(); await signOut(); break;
       case 'create': { const { code } = await call('createRoom', { options: DEFAULT_OPTIONS }); await enterRoom(code); break; }
       case 'copy': await navigator.clipboard.writeText(shareLink(S.room.code)).then(() => toast('اللينك اتنسخ، ابعته لصحابك'), () => toast(shareLink(S.room.code))); break;

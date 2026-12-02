@@ -39,7 +39,7 @@ export function tableHTML(v, me, ui, extra = '') {
   <main class="table">
     <ul class="pens">${v.players.map(p => `
       <li class="pen ${p.id === turnId ? 'turn' : ''} ${p.id === me ? 'me' : ''}">
-        <div class="who"><span class="face">${esc(p.name[0])}</span><span><b>${esc(p.name)}</b><small>${p.moneyCount} ورقة فلوس${p.id === turnId ? '، دوره' : ''}</small></span></div>
+        <div class="who">${ui.face ? ui.face(p.id, p.name) : `<span class="face">${esc(p.name[0])}</span>`}<span><b>${esc(p.name)}</b><small>${p.moneyCount} ورقة فلوس${p.id === turnId ? '، دوره' : ''}</small></span></div>
         <div class="herd" aria-label="زريبة ${esc(p.name)}">${herdHTML(p)}</div>
       </li>`).join('')}</ul>
     <section class="stall" aria-label="الترابيزة">${stallHTML(v)}</section>
