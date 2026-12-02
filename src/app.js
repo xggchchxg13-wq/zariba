@@ -5,7 +5,7 @@ import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
 const app = document.getElementById('app');
 const ui = { picked: new Set(), draft: null };
-const S = { user: null, name: '', route: 'home', room: null, view: null, games: null, detail: null, busy: false, err: '' };
+const S = { user: null, name: '', route: 'home', authMode: 'in', room: null, view: null, games: null, detail: null, busy: false, err: '' };
 let roomChannel = null, viewChannel = null;
 
 function toast(msg) {
@@ -27,12 +27,16 @@ function loginHTML() {
   return `<form class="setup" id="login" aria-labelledby="t">
     <h1 class="logo" id="t">زريبه</h1>
     <p>${roomFromUrl() ? `صحابك مستنيينك في أوضة ${esc(roomFromUrl())}. ادخل الأول.` : 'مزاد ومقايضة وبلف مع صحابك.'}</p>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-auth="in" aria-selected="${S.authMode === 'in'}">عندي حساب</button>
+      <button type="button" role="tab" data-auth="up" aria-selected="${S.authMode === 'up'}">أول مرة ألعب</button>
+    </div>
     <div class="names">
       <label><span class="face">ا</span><input name="name" maxlength="14" autocomplete="username" placeholder="اسمك في اللعبة" aria-label="الاسم" required></label>
-      <label><span class="face">س</span><input name="pass" type="password" minlength="6" autocomplete="current-password" placeholder="كلمة السر" aria-label="كلمة السر" required></label>
+      <label><span class="face">س</span><input name="pass" type="password" minlength="6" autocomplete="current-password" placeholder="${S.authMode === 'up' ? 'اختار كلمة سر (6 على الأقل)' : 'كلمة السر'}" aria-label="كلمة السر" required></label>
     </div>
     <p class="err" role="alert">${esc(S.err)}</p>
-    <div class="row"><button class="btn" name="mode" value="in">ادخل</button><button class="btn q" name="mode" value="up">اعمل حساب جديد</button></div>
+    <button class="btn">${S.authMode === 'up' ? 'اعمل الحساب وادخل' : 'ادخل'}</button>
   </form>`;
 }
 
@@ -183,7 +187,7 @@ app.addEventListener('submit', e => {
     S.err = '';
     if (!name) throw new Error('اكتب اسمك');
     if (pass.length < 6) throw new Error('كلمة السر لازم 6 حروف أو أرقام على الأقل');
-    e.submitter?.value === 'up' ? await signUp(name, pass) : await signIn(name, pass);
+    S.authMode === 'up' ? await signUp(name, pass) : await signIn(name, pass);
   });
   if (f.id === 'join') return busy(async () => {
     const code = f.code.value.trim().toUpperCase();
@@ -200,6 +204,7 @@ app.addEventListener('change', e => {
 
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.type === 'submit' && b.form) return;
+  if (b.dataset.auth) { S.authMode = b.dataset.auth; S.err = ''; return render(); }
   const go = b.dataset.go;
   if (b.dataset.game) return busy(async () => {
     const { data } = await sb.from('games').select('*').eq('id', b.dataset.game).single();

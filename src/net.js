@@ -12,8 +12,8 @@ const emailOf = name => `u${hex(name)}@zariba.game`;
 
 const authError = e => {
   const m = e?.message || '';
-  if (/invalid login/i.test(m)) return 'الاسم أو كلمة السر غلط';
-  if (/already registered|already exists/i.test(m)) return 'الاسم ده متاخد، جرّب اسم تاني أو ادخل بيه';
+  if (/invalid login/i.test(m)) return 'الاسم أو كلمة السر غلط. لو أول مرة تلعب اختار "أول مرة ألعب" فوق';
+  if (/already registered|already exists/i.test(m)) return 'الاسم ده متاخد. لو ده حسابك اختار "عندي حساب" فوق، ولو لأ جرّب اسم تاني';
   if (/password/i.test(m)) return 'كلمة السر لازم 6 حروف أو أرقام على الأقل';
   if (/rate limit/i.test(m)) return 'محاولات كتير، استنى دقيقة';
   return 'مش قادر أوصل للسيرفر، جرّب تاني';
