@@ -137,7 +137,7 @@ main.home .picker,.picker{width:min(1000px,94vw);margin:0 auto 12px}
 .account>.me-btn .face{width:44px;height:44px}
 .caret{width:8px;height:8px;border:solid var(--ink);border-width:0 3px 3px 0;rotate:45deg;translate:0 -2px}
 .acct{position:absolute;top:calc(100% + 8px);right:0;width:min(340px,calc(100vw - 32px));background:var(--paper);border-radius:20px;padding:16px;box-shadow:0 20px 40px var(--shade);display:grid;gap:12px;animation:open .18s ease-out}
-@keyframes open{from{opacity:0;transform:translateY(-6px)}}
+@keyframes open{from{transform:translateY(-6px)}}
 .acct-head{display:flex;gap:12px;align-items:center}
 .acct-head .face{width:64px;height:64px;font-size:32px}
 .acct-head b{display:block;font:400 26px/1.2 var(--disp)}
@@ -150,7 +150,7 @@ main.home .picker,.picker{width:min(1000px,94vw);margin:0 auto 12px}
 main.lobby-home{flex:1;width:min(560px,100%);margin:0 auto;padding:0 16px 40px;display:grid;gap:20px;align-content:start}
 .hero{display:grid;justify-items:center;gap:8px;padding:8px 0 4px}
 .hero .wordmark{font-size:clamp(104px,26vw,184px);rotate:-5deg;animation:land .7s cubic-bezier(.2,1.4,.4,1)}
-@keyframes land{from{transform:translateY(-24px) scale(1.12);opacity:0}}
+@keyframes land{from{transform:translateY(-24px) scale(1.12)}}
 .tag{font:700 17px var(--body);background:var(--ink);color:var(--paper);border-radius:99px;padding:4px 20px;box-shadow:0 6px 12px var(--shade)}
 .play,.record{background:var(--paper);border-radius:24px;padding:20px;box-shadow:0 20px 40px var(--shade);display:grid;gap:12px}
 .play{border:4px solid var(--wood);background:var(--paper)}
