@@ -1,0 +1,51 @@
+/* Hallmark · custom: the card room. walnut rail and crates with real grain, wine-red baize, brass trim */
+/* critique: one material family (wood, felt, brass) so the cards and faces stay the loudest thing on the table */
+:root{
+  --walnut:#4a2812; --walnut2:#6b3a1a; --walnut3:#8a5228; --oak:#b77a3e; --oak2:#d29a5a;
+  --baize:#9b2f3a; --baize2:#5e1620; --brass:#f2c35a; --brass2:#b8862b; --mist:#f3d6d9; --felt-shade:rgba(0,0,0,.45);
+  /* wood grain: stretched fractal noise turned into dark streaks over a plank colour */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.22' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .08 0 0 0 0 .02 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='600' height='240' filter='url(%23g)'/%3E%3C/svg%3E");
+  --knots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='120'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.012 0.05' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .85 0 0 0 0 .6 0 0 1.1 0 -.55'/%3E%3C/filter%3E%3Crect width='300' height='120' filter='url(%23k)'/%3E%3C/svg%3E");
+  /* planks: a seam every 26px with a light lip under it */
+  --planks:repeating-linear-gradient(180deg,transparent 0 24px,rgba(0,0,0,.38) 24px 25px,rgba(255,225,170,.16) 25px 26px);
+}
+
+/* crates: oak planks, the player's colour on the top rail */
+.pen{background:var(--planks),var(--grain) 0 0/420px 168px,var(--knots) 0 0/300px 120px,linear-gradient(180deg,var(--oak2),var(--oak));border:3px solid var(--walnut);border-top:7px solid var(--c);border-radius:10px 10px 14px 14px;box-shadow:inset 0 1px 0 rgba(255,230,180,.35),0 10px 18px var(--shade)}
+.pen .who small{color:var(--walnut);font-weight:700}
+.pen .who b{box-shadow:0 2px 0 var(--walnut)}
+.who>.face{border-color:var(--c);box-shadow:0 0 0 3px var(--oak2),0 6px 10px var(--shade)}
+.pen.me{outline:2px dashed var(--brass);outline-offset:3px}
+.pen.turn{background:var(--planks),var(--grain) 0 0/420px 168px,linear-gradient(180deg,#ffd979,var(--brass));box-shadow:0 0 0 3px var(--brass2),0 14px 22px var(--shade);transform:translateY(-4px)}
+.pen.lead{box-shadow:0 0 0 4px var(--baize),0 14px 22px var(--shade);transform:translateY(-4px)}
+.pen.turn .who small,.pen.lead .who small{background:var(--walnut);color:var(--brass);font-weight:700}
+.herd{background:radial-gradient(ellipse at 50% 25%,var(--baize),var(--baize2));border-radius:6px;box-shadow:inset 0 2px 7px var(--felt-shade),inset 0 0 0 1px rgba(0,0,0,.35)}
+.herd .empty{color:var(--mist)}
+
+/* the table: walnut rail (border-box) around wine baize (padding-box), brass inlay */
+.arena{border:16px solid transparent;border-radius:46px;background:radial-gradient(ellipse at 50% 35%,var(--baize) 0,var(--baize2) 85%) padding-box,var(--grain) 0 0/520px 200px border-box,linear-gradient(180deg,var(--walnut3),var(--walnut2) 40%,var(--walnut)) border-box;box-shadow:inset 0 0 0 2px var(--brass),inset 0 8px 20px var(--felt-shade),0 0 0 2px var(--walnut),0 22px 36px var(--shade)}
+.arena::after{inset:8px;border:1.5px solid rgba(242,195,90,.5);border-radius:28px}
+.podium::before{inset:auto 6% -4px;height:22px;border-radius:50%;background:rgba(0,0,0,.5);-webkit-mask:none;mask:none;opacity:1;filter:blur(6px)}
+.panel{color:var(--paper)}
+.panel h2{color:var(--brass)}
+.panel p{color:var(--mist)}
+.eartag{background:linear-gradient(var(--brass),var(--brass2));border-radius:14px;color:var(--walnut);box-shadow:inset 0 -5px 0 var(--logo-deep),0 8px 14px var(--felt-shade);rotate:0deg}
+.eartag::before{content:"";position:absolute;top:8px;width:10px;height:10px;border-radius:50%;background:var(--baize2);box-shadow:0 0 0 2px var(--logo-deep)}
+.leader .face{box-shadow:0 0 0 4px var(--brass)}
+.calls span{border-color:rgba(242,195,90,.6);color:var(--brass)}
+.calls span.on{background:var(--brass);color:var(--walnut);border-color:var(--brass)}
+.feed,.panel>.feed{border-color:rgba(242,195,90,.5)}
+.feed li{background:var(--paper)}
+.feed li:first-child{background:var(--brass)}
+.pick button{background:var(--paper)}
+.panel .scores{color:var(--ink)}
+
+/* money bar: a dark walnut shelf */
+.dock{background:var(--grain) 0 0/520px 200px,linear-gradient(180deg,var(--walnut2),var(--walnut));border-top:4px solid var(--brass);box-shadow:0 -3px 0 var(--walnut),inset 0 1px 0 rgba(255,220,160,.2)}
+.purse{color:var(--paper)}
+.log{border-top:8px solid var(--walnut2)}
+@media(max-width:640px){
+  .arena{border-width:10px;border-radius:26px}
+  .arena::after{inset:5px;border-radius:18px}
+  .pen{border-top-width:5px}
+}
