@@ -27,14 +27,30 @@ function herdHTML(p) {
   }).join('');
 }
 const faceOf = (ui, p) => ui.face ? ui.face(p.id, p.name) : `<span class="face">${esc(p.name[0])}</span>`;
+// مين اللي مطلوب منه يتحرك دلوقتي
+function actorOf(v) {
+  const ph = v.phase;
+  if (ph.type === 'over') return null;
+  if (ph.type === 'rat') return ph.order[ph.pos % ph.order.length];
+  if (ph.type === 'pay') return ph.buyer;
+  if (ph.type === 'trade') return ph.target;
+  return v.players[v.turn].id;
+}
 function penHTML(p, v, me, ui, seat) {
-  const turn = p.id === v.players[v.turn].id && v.phase.type !== 'over';
+  const turn = p.id === actorOf(v);
   const lead = v.phase.bidder === p.id;
-  const status = lead ? 'أعلى مزايد' : turn ? 'دوره' : `${p.herd.length} حيوان`;
-  return `<li class="pen ${turn ? 'turn' : ''} ${lead ? 'lead' : ''} ${p.id === me ? 'me' : ''}" style="--c:var(--seat${seat + 1})">
+  const status = lead ? 'أعلى مزايد' : `${p.herd.length} حيوان`;
+  return `<li class="pen ${turn ? 'turn' : ''} ${lead ? 'lead' : ''} ${p.id === me ? 'me' : ''}" style="--c:var(--seat${seat + 1})" ${turn ? 'aria-current="true"' : ''}>
+    ${turn ? `<span class="flag">${p.id === me ? 'دورك' : 'الدور عليه'}</span>` : ''}
     <div class="who">${faceOf(ui, p)}<span><b>${esc(p.name)}</b><small>${status}</small></span></div>
     <div class="herd" aria-label="حيوانات ${esc(p.name)}">${herdHTML(p)}</div>
   </li>`;
+}
+// آخر حاجة مهمة حصلت: الحمار، البيع، المقايضة، واللي ما معهوش
+function newsHTML(v, nameOf) {
+  const quiet = ['reveal', 'bid', 'end'];
+  const e = [...v.log].reverse().find(x => !quiet.includes(x.t));
+  return e ? `<p class="news" role="status">${logText(e, nameOf)}</p>` : '';
 }
 // المزايدات على الكارت الحالي (من آخر مرة اتقلب أو اتعاد)
 function bidsFeed(v, ui) {
@@ -54,24 +70,47 @@ export function tableHTML(v, me, ui, extra = '') {
   const { picked, draft } = ui;
   const state = v;
   const nameOf = id => esc(v.players.find(p => p.id === id)?.name ?? '');
-  const logLine = e => logText(e, nameOf);
   const stageHTML = v => stage(v, me, ui, nameOf);
   const mine = v.players.find(p => p.id === me);
   return `
   <header class="top">
     <span class="mark">زريبه</span>
-    <span class="deck"><span class="miniback" aria-hidden="true"></span>فاضل ${v.deckCount} كارت</span>
     <div class="seats">${extra}</div>
   </header>
   <main class="table">
     <ul class="pens" data-n="${v.players.length}" style="--n:${v.players.length}">${v.players.map((p, i) => penHTML(p, v, me, ui, i)).join('')}</ul>
-    <section class="stage-area" aria-label="الترابيزة">${stageHTML(v)}</section>
-    <aside class="log"><h3>اللي حصل</h3><ol>${state.log.slice(-40).reverse().map(e => `<li>${logLine(e)}</li>`).join('')}</ol></aside>
+    <section class="stage-area" aria-label="الترابيزة">${newsHTML(v, nameOf)}${stageHTML(v)}</section>
   </main>
   ${v.phase.type === 'over' ? '' : `<footer class="dock"><div class="dockin">
     <div class="hand" aria-label="فلوسك">${mine.money.slice().sort((a, b) => a.v - b.v).map(m => moneyHTML(m, picked.has(m.id))).join('') || '<span class="purse">مفيش فلوس</span>'}</div>
-    <div class="purse">معاك ${sum(mine.money)}<small>${picked.size ? `مختار ${picked.size} ورقة بـ ${sum(mine.money.filter(m => picked.has(m.id)))}` : 'دوس على الورق عشان تختاره'}</small></div>
+    <div class="purse">معاك ${sum(mine.money)}<small>${picked.size ? `مختار ${picked.size} ورقة بـ ${sum(mine.money.filter(m => picked.has(m.id)))}` : v.phase.type === 'auction' ? 'اختار ورق وزايد بمجموعه' : 'دوس على الورق عشان تختاره'}</small></div>
+    ${pickedBid(v, me, ui)}
   </div></footer>`}`;
+}
+
+function bidControls(v, me, ui, count) {
+  const ph = v.phase;
+  const min = ph.bid + (count ? 1 : 10);
+  const quick = (count ? [1, 2] : [10, 50, 100]).map(d => `<button class="btn g" data-bid="${ph.bid + d}">${count ? `${ph.bid + d} ورقة` : `زوّد ${d}`}</button>`).join('');
+  return `<div class="row">${quick}</div>
+    <div class="custom">
+      <input class="bid-input" name="amount" type="number" inputmode="numeric" min="${min}" step="${count ? 1 : 10}" value="${esc(ui.amount || '')}" placeholder="${count ? 'عدد الورق' : 'اكتب مبلغك'}" aria-label="${count ? 'عدد الورق' : 'مبلغ المزايدة'}">
+      <button class="btn q" data-do="bidTyped">زايد</button>
+    </div>`;
+}
+// وإنت بتزايد: دوس على ورقك وزايد بمجموعه من رف الفلوس
+function pickedBid(v, me, ui) {
+  const ph = v.phase;
+  if (ph.type !== 'auction' || ph.auctioneer === me || (ph.banned || []).includes(me)) return '';
+  const count = ph.mode === 'count';
+  const chosen = v.players.find(p => p.id === me).money.filter(m => ui.picked.has(m.id));
+  if (!chosen.length) return '';
+  const total = count ? chosen.length : sum(chosen);
+  const min = ph.bid + (count ? 1 : 10);
+  const unit = count ? ' ورقة' : '';
+  return total >= min
+    ? `<button class="btn g" data-bid="${total}">زايد بالمختار: ${total}${unit}</button>`
+    : `<p class="hint">المختار ${total}${unit}، ومحتاج ${min} على الأقل</p>`;
 }
 
 function stage(v, me, ui, nameOf) {
@@ -108,7 +147,7 @@ function stage(v, me, ui, nameOf) {
     const controls = amIAuctioneer
       ? `<button class="btn r" data-do="call">${ph.bidder ? callNames[ph.calls] : callNames[ph.calls] + (ph.calls === 2 ? ' (ليك ببلاش)' : '')}</button>`
       : (ph.banned || []).includes(me) ? '<p>فلوسك ما كفتش، استنى المزاد الجاي.</p>'
-      : `<div class="row">${(count ? [1, 2] : [10, 50, 100]).map(d => `<button class="btn g" data-bid="${ph.bid + d}">${count ? `${ph.bid + d} ورقة` : `زوّد ${d}`}</button>`).join('')}</div>`;
+      : bidControls(v, me, ui, count);
     return box(cardHTML(ph.card, 'stage'), `
       <h2>${count ? `مزاد سلالة ${NAME[ph.card.animal]}، بعدد الورق` : `مزاد ${NAME[ph.card.animal]}`}</h2>
       <p>مدير المزاد: ${nameOf(ph.auctioneer)}</p>
@@ -186,6 +225,12 @@ export function tableClick(b, ui, toast) {
   if (d.bid) return { type: 'bid', amount: +d.bid };
   if (d.settle) return { type: 'settle', buyBack: d.settle === '1' };
   switch (d.do) {
+    case 'bidTyped': {
+      const amount = Number(document.querySelector('.bid-input')?.value);
+      if (!Number.isInteger(amount) || amount <= 0) { toast('اكتب الرقم الأول'); return 'ui'; }
+      ui.amount = '';
+      return { type: 'bid', amount };
+    }
     case 'reveal': return { type: 'reveal' };
     case 'call': return { type: 'call' };
     case 'pay': return { type: 'pay', money: ids };
@@ -197,4 +242,10 @@ export function tableClick(b, ui, toast) {
     case 'counter': if (!ids.length) { toast('اختار ورق التحدي من تحت'); return 'ui'; } return { type: 'tradeCounter', money: ids };
   }
   return null;
+}
+
+// Enter في خانة المبلغ = زايد، واللي بتكتبه يفضل حتى لو الشاشة اتحدثت
+export function bindBidInput(root, ui) {
+  root.addEventListener('input', e => { if (e.target.matches('.bid-input')) ui.amount = e.target.value; });
+  root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.bid-input')) { e.preventDefault(); root.querySelector('[data-do="bidTyped"]')?.click(); } });
 }

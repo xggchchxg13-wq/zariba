@@ -1,6 +1,6 @@
 // زريبه أونلاين: الدخول، الأوض، الترابيزة، والسجل.
 import { sb, signIn, signUp, signOut, call } from './net.js';
-import { tableHTML, tableClick, logText, esc } from './table.js';
+import { tableHTML, tableClick, bindBidInput, logText, esc } from './table.js';
 import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
 const app = document.getElementById('app');
@@ -154,9 +154,16 @@ async function loadGames() {
   await loadAvatars([...new Set(S.games.flatMap(x => x.players.map(p => p.id)))]);
   render();
 }
+// نشيل من الاختيار الورق اللي مبقاش معانا، ونفضّي كل حاجة مع بداية دور جديد
+function keepPicks(view) {
+  const mine = new Set((view.players.find(p => p.id === S.user.id)?.money || []).map(m => m.id));
+  if (view.phase.type === 'turn') { ui.picked.clear(); ui.amount = ''; }
+  for (const id of ui.picked) if (!mine.has(id)) ui.picked.delete(id);
+  ui.draft = null;
+}
 async function loadView(gameId) {
   const { data } = await sb.from('game_views').select('view,seq').eq('game_id', gameId).eq('user_id', S.user.id).maybeSingle();
-  if (data && (!S.view || data.seq >= S.view.seq || S.view.gameId !== gameId)) { S.view = { ...data.view, gameId }; ui.picked.clear(); ui.draft = null; }
+  if (data && (!S.view || data.seq >= S.view.seq || S.view.gameId !== gameId)) { const moved = !S.view || S.view.seq !== data.view.seq; S.view = { ...data.view, gameId }; if (moved) keepPicks(S.view); }
 }
 async function enterRoom(code) {
   S.err = '';
@@ -185,7 +192,7 @@ function watchViews() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'game_views', filter: `user_id=eq.${S.user.id}` }, ({ new: row }) => {
       if (!row?.view || row.game_id !== S.room?.game_id) return;
       if (S.view && S.view.gameId === row.game_id && row.seq <= S.view.seq) return;
-      S.view = { ...row.view, gameId: row.game_id }; ui.picked.clear(); ui.draft = null; render();
+      S.view = { ...row.view, gameId: row.game_id }; keepPicks(S.view); render();
     }).subscribe();
 }
 function leaveRoomLocal() {
@@ -265,6 +272,7 @@ app.addEventListener('click', e => {
   if (out) busy(async () => { await call('act', { gameId: S.view.gameId, action: out }); await loadView(S.view.gameId); render(); });
 });
 
+bindBidInput(app, ui);
 render();
 sb.auth.getSession().then(({ data }) => onSession(data.session));
 sb.auth.onAuthStateChange((evt, session) => { if (evt === 'SIGNED_IN' && !S.user || evt === 'SIGNED_OUT') onSession(session); });

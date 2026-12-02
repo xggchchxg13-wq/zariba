@@ -1,4 +1,4 @@
-/* Hallmark · custom: the card room. walnut rail and crates with real grain, wine-red baize, brass trim */
+/* Hallmark · custom: the card room. walnut rail, wine-red baize, brass-edged player plates */
 /* critique: one material family (wood, felt, brass) so the cards and faces stay the loudest thing on the table */
 :root{
   --walnut:#4a2812; --walnut2:#6b3a1a; --walnut3:#8a5228; --oak:#b77a3e; --oak2:#d29a5a;
@@ -10,17 +10,28 @@
   --planks:repeating-linear-gradient(180deg,transparent 0 24px,rgba(0,0,0,.38) 24px 25px,rgba(255,225,170,.16) 25px 26px);
 }
 
-/* crates: oak planks, the player's colour on the top rail */
-.pen{background:var(--planks),var(--grain) 0 0/420px 168px,var(--knots) 0 0/300px 120px,linear-gradient(180deg,var(--oak2),var(--oak));border:3px solid var(--walnut);border-top:7px solid var(--c);border-radius:10px 10px 14px 14px;box-shadow:inset 0 1px 0 rgba(255,230,180,.35),0 10px 18px var(--shade)}
-.pen .who small{color:var(--walnut);font-weight:700}
-.pen .who b{box-shadow:0 2px 0 var(--walnut)}
-.who>.face{border-color:var(--c);box-shadow:0 0 0 3px var(--oak2),0 6px 10px var(--shade)}
-.pen.me{outline:2px dashed var(--brass);outline-offset:3px}
-.pen.turn{background:var(--planks),var(--grain) 0 0/420px 168px,linear-gradient(180deg,#ffd979,var(--brass));box-shadow:0 0 0 3px var(--brass2),0 14px 22px var(--shade);transform:translateY(-4px)}
-.pen.lead{box-shadow:0 0 0 4px var(--baize),0 14px 22px var(--shade);transform:translateY(-4px)}
-.pen.turn .who small,.pen.lead .who small{background:var(--walnut);color:var(--brass);font-weight:700}
-.herd{background:radial-gradient(ellipse at 50% 25%,var(--baize),var(--baize2));border-radius:6px;box-shadow:inset 0 2px 7px var(--felt-shade),inset 0 0 0 1px rgba(0,0,0,.35)}
+/* player boxes: cream enamel plates with a brass edge, the player's colour as a header band */
+.pens{padding-top:34px}
+.pen{background:linear-gradient(180deg,var(--c) 0 40px,var(--paper) 40px);border:2px solid var(--brass2);border-radius:16px;box-shadow:0 0 0 3px var(--paper),0 0 0 4.5px var(--brass2),0 12px 20px var(--shade)}
+.who>.face{border-color:var(--brass);box-shadow:0 0 0 3px var(--paper),0 6px 10px var(--shade)}
+.who b{background:none;color:var(--ink);box-shadow:none;font-size:18px;padding:0}
+.who small{color:var(--ink2);font-weight:700}
+.pen{padding-top:30px}
+.who{padding-top:12px}
+.pen.me .who b{color:var(--c)}
+.pen.me{outline:0}
+.herd{background:radial-gradient(ellipse at 50% 25%,var(--baize),var(--baize2));border-radius:8px;box-shadow:inset 0 2px 7px var(--felt-shade)}
 .herd .empty{color:var(--mist)}
+/* whose move: the box turns gold, rises, glows, and carries a big pointing flag */
+.pen.turn{background:linear-gradient(180deg,var(--c) 0 40px,#ffd766 40px);border-color:var(--walnut);box-shadow:0 0 0 4px var(--logo),0 0 0 7px var(--walnut),0 0 34px 10px rgba(255,206,63,.85),0 18px 26px var(--shade);transform:translateY(-6px) scale(1.04);z-index:2}
+.pen.turn .who small{color:var(--walnut)}
+.pen.turn::before{content:"";position:absolute;inset:-12px;border:3px solid var(--logo);border-radius:24px;pointer-events:none;animation:ring 1.4s ease-out infinite}
+@keyframes ring{from{transform:scale(.97);opacity:1}to{transform:scale(1.07);opacity:0}}
+.flag{position:absolute;top:-52px;left:50%;translate:-50% 0;z-index:3;white-space:nowrap;font:400 18px/1.3 var(--disp);background:var(--logo);color:var(--logo-ink);border:2.5px solid var(--logo-ink);border-radius:99px;padding:1px 16px 3px;box-shadow:0 6px 10px var(--shade);animation:nudge 1s ease-in-out infinite alternate}
+.flag::after{content:"";position:absolute;top:100%;left:50%;translate:-50% 0;border:7px solid transparent;border-top-color:var(--logo-ink)}
+@keyframes nudge{to{transform:translateY(5px)}}
+.pen.lead:not(.turn){box-shadow:0 0 0 4px var(--baize),0 14px 22px var(--shade);transform:translateY(-3px)}
+.pen.lead .who small{background:var(--baize);color:var(--white);border-radius:99px;padding:0 10px}
 
 /* the table: walnut rail (border-box) around wine baize (padding-box), brass inlay */
 .arena{border:16px solid transparent;border-radius:46px;background:radial-gradient(ellipse at 50% 35%,var(--baize) 0,var(--baize2) 85%) padding-box,var(--grain) 0 0/520px 200px border-box,linear-gradient(180deg,var(--walnut3),var(--walnut2) 40%,var(--walnut)) border-box;box-shadow:inset 0 0 0 2px var(--brass),inset 0 8px 20px var(--felt-shade),0 0 0 2px var(--walnut),0 22px 36px var(--shade)}
@@ -43,9 +54,59 @@
 /* money bar: a dark walnut shelf */
 .dock{background:var(--grain) 0 0/520px 200px,linear-gradient(180deg,var(--walnut2),var(--walnut));border-top:4px solid var(--brass);box-shadow:0 -3px 0 var(--walnut),inset 0 1px 0 rgba(255,220,160,.2)}
 .purse{color:var(--paper)}
-.log{border-top:8px solid var(--walnut2)}
+/* one column now: pens on top, the table in the middle */
+main.table{grid-template-columns:minmax(0,1fr)}
+.stage-area{width:min(980px,100%);justify-self:center;display:grid;gap:8px}
+.news{justify-self:center;max-width:100%;background:var(--paper);border:2px solid var(--brass2);border-radius:99px;padding:2px 18px;font-weight:700;text-align:center;box-shadow:0 4px 10px var(--shade)}
+.custom{display:flex;gap:8px;justify-content:center}
+.bid-input{width:10em;min-width:0;text-align:center;font:400 22px var(--disp);color:var(--ink);background:var(--paper);border:3px solid var(--brass);border-radius:14px;padding:2px 8px}
+.bid-input::placeholder{color:var(--ink2);font-size:16px}
+.btn.wide{justify-self:center;width:auto}
+.hint{font-size:13px;font-weight:700}
 @media(max-width:640px){
   .arena{border-width:10px;border-radius:26px}
   .arena::after{inset:5px;border-radius:18px}
-  .pen{border-top-width:5px}
+  .pens{padding-top:28px;row-gap:38px}
+  .pen{background:linear-gradient(180deg,var(--c) 0 26px,var(--paper) 26px);padding-top:19px}
+  .pen.turn{background:linear-gradient(180deg,var(--c) 0 26px,#ffd766 26px);box-shadow:0 0 0 3px var(--logo),0 0 0 5px var(--walnut),0 0 20px 6px rgba(255,206,63,.85);transform:translateY(-3px)}
+  .pen.turn::before{inset:-9px;border-width:2px;border-radius:18px}
+  .who{padding-top:6px}.who b{font-size:14px}
+  .flag{top:-39px;font-size:13px;padding:0 10px 2px;border-width:2px}
+  .flag::after{border-width:5px}
+  .news{font-size:12px;padding:1px 10px}
+  .custom{gap:6px}.bid-input{width:8em;font-size:18px;border-width:2px}.bid-input::placeholder{font-size:13px}
 }
+
+/* fit: keep the flag clear of the header, and every bid control above the money shelf */
+.pens{padding-top:48px}
+.pen.turn .who small{background:var(--walnut);color:var(--logo);border-radius:99px;padding:0 10px}
+.flag{top:-48px}
+.top .mark{font-size:44px}
+.panel{gap:5px}
+.panel h2{font-size:24px;line-height:1.1}
+.panel h2+p{font-size:13px;line-height:1.3}
+.eartag{padding:22px 14px 4px;min-width:108px}.eartag::before{top:6px}.price{font-size:44px}
+.leader .face{width:46px;height:46px}
+.calls span{line-height:1.4}
+.arena{border-width:12px;padding:8px 14px}
+.herd{min-height:56px}
+.note[aria-pressed="true"]{transform:translateY(-9px)}
+.dock{padding-top:12px}
+@media(min-width:1100px){
+  .panel .row .btn,.custom .btn{font-size:18px;padding:3px 12px 8px}
+  .custom .bid-input{font-size:18px;width:8em}
+  .panel:has(.custom) .custom{margin-top:0}
+}
+@media(max-width:640px){
+  .pens{padding-top:36px}
+  .flag{top:-36px}
+  .top .mark{font-size:32px}
+  .arena{border-width:8px;padding:8px 6px}
+  .panel h2{font-size:18px}
+  .eartag{padding:19px 8px 3px;min-width:76px}.price{font-size:30px}
+  .leader .face{width:34px;height:34px}
+  .note[aria-pressed="true"]{transform:translateY(-6px)}
+  .purse{margin-bottom:6px}
+}
+.dockin .hint{color:var(--brass);background:var(--walnut);border-radius:99px;padding:4px 14px}
+@media(max-width:640px){.dockin>.btn,.dockin>.hint{order:-1}.dockin .hint{font-size:12px;padding:2px 10px}}

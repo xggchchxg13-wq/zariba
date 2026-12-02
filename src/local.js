@@ -1,6 +1,6 @@
 // زريبه: نسخة تجريبية على جهاز واحد (كل اللاعبين على نفس الشاشة). اللعب أونلاين هيستخدم نفس المحرك.
 import { newGame, reduce, viewFor, DEFAULT_OPTIONS } from './engine.js';
-import { tableHTML, esc } from './table.js';
+import { tableHTML, tableClick, bindBidInput, esc } from './table.js';
 
 const KEY = 'zariba.local';
 const app = document.getElementById('app');
@@ -57,11 +57,13 @@ function setupHTML() {
 const nameRow = (n, i) => `<label><span class="face">${i + 1}</span><input value="${esc(n)}" maxlength="14" aria-label="اسم اللاعب ${i + 1}"></label>`;
 const opt = (k, label) => `<label class="opt"><input type="checkbox" data-opt="${k}" ${DEFAULT_OPTIONS[k] ? 'checked' : ''}>${label}</label>`;
 
+const bidUi = { picked: new Set(), amount: '' };
+
 // ---------- شاشة اللعب ----------
 function gameHTML() {
   const v = viewFor(state, me);
   v.overActions = '<button class="btn" data-do="reset">جيم جديد</button>';
-  return tableHTML(v, me, { picked, draft }, `<span>بتلعب كـ</span>${v.players.map(p => `<button class="chip" data-seat="${p.id}" aria-pressed="${p.id === me}">${esc(p.name)}</button>`).join('')}
+  return tableHTML(v, me, { picked, draft, amount: bidUi.amount }, `<span>بتلعب كـ</span>${v.players.map(p => `<button class="chip" data-seat="${p.id}" aria-pressed="${p.id === me}">${esc(p.name)}</button>`).join('')}
     <button class="chip" data-do="follow" aria-pressed="${follow}">اتنقل للي عليه الدور</button>
     <button class="chip" data-do="reset">جيم جديد</button>`);
 }
@@ -74,6 +76,7 @@ function render() {
 }
 
 // ---------- الضغطات ----------
+bindBidInput(app, bidUi);
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
@@ -81,6 +84,7 @@ app.addEventListener('click', e => {
   if (d.seat) { me = d.seat; picked.clear(); draft = null; save(); return render(); }
   if (d.pair) { const [target, animal] = d.pair.split('|'); draft = draft?.target === target && draft?.animal === animal ? null : { target, animal }; return render(); }
   if (d.bid) return act({ type: 'bid', amount: +d.bid });
+  if (d.do === 'bidTyped') { const out = tableClick(b, bidUi, toast); return out === 'ui' ? undefined : act(out); }
   if (d.settle) return act({ type: 'settle', buyBack: d.settle === '1' });
   const ids = [...picked];
   switch (d.do) {
