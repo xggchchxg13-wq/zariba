@@ -1,6 +1,6 @@
 // زريبه أونلاين: الدخول، الأوض، الترابيزة، والسجل.
 import { sb, signIn, signUp, signOut, call } from './net.js';
-import { tableHTML, tableClick, bindBidInput, logText, esc } from './table.js';
+import { tableHTML, tableClick, bindBidInput, bindDrag, logText, esc } from './table.js';
 import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
 const app = document.getElementById('app');
@@ -277,6 +277,7 @@ app.addEventListener('click', e => {
 });
 
 bindBidInput(app, ui);
+bindDrag(app, () => ui.picked, render);
 render();
 sb.auth.getSession().then(({ data }) => onSession(data.session));
 sb.auth.onAuthStateChange((evt, session) => { if (evt === 'SIGNED_IN' && !S.user || evt === 'SIGNED_OUT') onSession(session); });

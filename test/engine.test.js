@@ -126,6 +126,19 @@ test('مقايضة: 2 ضد 2 على الكارتين، والأعلى ياخد �
   assert.equal(total(s.players[1]), 130);
 });
 
+test('الكشف: قيم الورق بتظهر للطرفين بس', () => {
+  let s = withHerds([['dog'], ['dog'], []], [card('animal', 'cat')]);
+  const pick = (i, v) => s.players[i].money.find(m => m.v === v).id;
+  s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'dog', money: [pick(0, 50)] });
+  s = reduce(s, { type: 'tradeCounter', by: 'b', money: [pick(1, 20), pick(1, 0)] });
+  const of = who => viewFor(s, who).log.find(e => e.t === 'tradeReveal');
+  assert.deepEqual(of('a').bo.slice().sort((x, y) => x - y), [0, 20]);
+  assert.deepEqual(of('b').ao, [50]);
+  assert.equal(of('c').ao, null);
+  assert.equal(of('c').bo, null);
+  assert.equal(of('c').a, null);
+});
+
 test('مقايضة: تعادل مرتين فالمبادر ياخد ببلاش', () => {
   let s = withHerds([['dog'], ['dog'], []], [card('animal', 'cat')]);
   const pick = (i, v) => s.players[i].money.find(m => m.v === v).id;

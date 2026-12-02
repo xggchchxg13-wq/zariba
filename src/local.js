@@ -1,6 +1,6 @@
 // زريبه: نسخة تجريبية على جهاز واحد (كل اللاعبين على نفس الشاشة). اللعب أونلاين هيستخدم نفس المحرك.
 import { newGame, reduce, viewFor, DEFAULT_OPTIONS } from './engine.js';
-import { tableHTML, tableClick, bindBidInput, esc } from './table.js';
+import { tableHTML, tableClick, bindBidInput, bindDrag, closeReveal, esc } from './table.js';
 
 const KEY = 'zariba.local';
 const app = document.getElementById('app');
@@ -77,10 +77,12 @@ function render() {
 
 // ---------- الضغطات ----------
 bindBidInput(app, bidUi);
+bindDrag(app, () => picked, render);
 app.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.money) { picked.has(d.money) ? picked.delete(d.money) : picked.add(d.money); return render(); }
+  if (d.do === 'closeReveal') { closeReveal(); return render(); }
   if (d.seat) { me = d.seat; picked.clear(); draft = null; save(); return render(); }
   if (d.pair) { const [target, animal] = d.pair.split('|'); draft = draft?.target === target && draft?.animal === animal ? null : { target, animal }; return render(); }
   if (d.bid) return act({ type: 'bid', amount: +d.bid });

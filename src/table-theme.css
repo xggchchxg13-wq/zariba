@@ -157,3 +157,49 @@ main.table{grid-template-columns:minmax(0,1fr)}
   .rat-spot{padding:0 50px 24px}.rat-spot .card.stage{width:100px}.rat-spot .down{width:38px;margin-inline-start:-12px}
 }
 .arena.duel,.arena.ratpit{scroll-margin-bottom:140px}
+
+/* my offer slot: only I see these face up; cards are dragged in from the hand and back */
+.dropzone{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;width:100%;min-height:96px;padding:6px;border:2.5px dashed var(--brass);border-radius:14px;background:rgba(0,0,0,.2);transition:background .15s}
+.dropzone>span{color:var(--brass);font-weight:700;font-size:14px}
+.dropzone.filled{border-style:solid}
+.dropzone.over{background:rgba(242,195,90,.35)}
+.dropzone .note,.dropzone .note[aria-pressed="true"]{width:52px;margin:0;transform:none;box-shadow:0 4px 8px var(--felt-shade)}
+body:has(.dropzone) .dock .note,.dropzone .note{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+body:has(.dropzone) .note img{pointer-events:none;-webkit-user-drag:none}
+.note.ghost{position:fixed;left:0;top:0;z-index:20;margin:-45px 0 0 -30px;pointer-events:none;rotate:6deg;box-shadow:0 18px 28px var(--felt-shade)}
+
+/* the reveal: shown only to the two people bargaining */
+.veil{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(35,16,8,.72);overflow:auto}
+.reveal{width:min(640px,100%);display:grid;gap:12px;justify-items:center;text-align:center;padding:20px;border:10px solid var(--walnut2);border-radius:30px;background:radial-gradient(ellipse at 50% 30%,var(--baize),var(--baize2));box-shadow:inset 0 0 0 2px var(--brass),0 24px 48px var(--felt-shade);color:var(--paper)}
+.veil.fresh .reveal{animation:rise .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes rise{from{transform:translateY(40px) scale(.9)}}
+.reveal h2{font:400 52px/1.1 var(--disp);color:var(--brass)}
+.reveal.lost h2{color:var(--mist)}
+.reveal .columns{display:flex;gap:12px;width:100%;flex-wrap:wrap;justify-content:center}
+.reveal .columns>div{flex:1 1 220px;min-width:0;display:grid;gap:8px;align-content:start;padding:10px;border:1.5px solid rgba(242,195,90,.45);border-radius:16px;background:rgba(0,0,0,.18)}
+.reveal h3{font:400 20px var(--disp)}
+.faceup{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.faceup .card{width:58px;display:block}
+.faceup .card b{font-size:22cqw}
+.faceup em{font-style:normal;color:var(--mist)}
+.veil.fresh .flip{animation:flip .5s ease-out var(--d) backwards}
+@keyframes flip{from{transform:rotateY(90deg) translateY(-14px)}}
+.reveal .total{font:400 24px var(--disp);color:var(--brass)}
+.reveal .outcome{font-weight:700;font-size:18px}
+@media(max-width:640px){
+  .dropzone{min-height:74px;gap:4px;padding:4px}
+  .dropzone>span{font-size:11px}
+  .dropzone .note,.dropzone .note[aria-pressed="true"]{width:34px}
+  .reveal{border-width:7px;padding:14px 10px;gap:8px}
+  .reveal h2{font-size:38px}
+  .reveal .columns>div{flex-basis:100%}
+  .faceup .card{width:44px}
+}
+.dropzone .note b{font-size:16px;padding:1px 4px 2px}
+.dropzone .note,.dropzone .note[aria-pressed="true"]{width:60px}
+@media(max-width:640px){.dropzone .note b{font-size:11px;padding:0 2px}.dropzone .note,.dropzone .note[aria-pressed="true"]{width:36px}}
+.dropzone .note b,.faceup .card b{color:var(--ink)}
+.dropzone .note,.faceup .card{padding:3px;border-radius:7px}
+.faceup .card b{font-size:17px;padding:1px 5px 2px}
+.faceup .card img{object-position:50% 70%}
+@media(max-width:640px){.faceup .card b{font-size:13px}}

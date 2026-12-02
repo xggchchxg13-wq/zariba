@@ -82,10 +82,10 @@ export function tableHTML(v, me, ui, extra = '') {
     <section class="stage-area" aria-label="الترابيزة">${newsHTML(v, nameOf)}${stageHTML(v)}</section>
   </main>
   ${v.phase.type === 'over' ? '' : `<footer class="dock"><div class="dockin">
-    <div class="hand" aria-label="فلوسك">${mine.money.slice().sort((a, b) => a.v - b.v).map(m => moneyHTML(m, picked.has(m.id))).join('') || '<span class="purse">مفيش فلوس</span>'}</div>
-    <div class="purse">معاك ${sum(mine.money)}<small>${picked.size ? `مختار ${picked.size} ورقة بـ ${sum(mine.money.filter(m => picked.has(m.id)))}` : v.phase.type === 'auction' ? 'اختار ورق وزايد بمجموعه' : 'دوس على الورق عشان تختاره'}</small></div>
+    <div class="hand" aria-label="فلوسك">${mine.money.filter(m => !(slotOpen(v, me, ui) && picked.has(m.id))).sort((a, b) => a.v - b.v).map(m => moneyHTML(m, picked.has(m.id))).join('') || '<span class="purse">مفيش ورق في إيدك</span>'}</div>
+    <div class="purse">معاك ${sum(mine.money)}<small>${picked.size ? `مختار ${picked.size} ورقة بـ ${sum(mine.money.filter(m => picked.has(m.id)))}` : v.phase.type === 'auction' ? 'اختار ورق وزايد بمجموعه' : slotOpen(v, me, ui) ? 'اسحب ورقك للخانة، أو دوس عليه' : 'دوس على الورق عشان تختاره'}</small></div>
     ${pickedBid(v, me, ui)}
-  </div></footer>`}`;
+  </div></footer>`}${revealHTML(v, me, ui)}`;
 }
 
 function bidControls(v, me, ui, count) {
@@ -122,24 +122,35 @@ function downCards(key, count, tags = []) {
   return `<div class="downs ${count ? '' : 'none'}">${cards || '<span class="slot">مكان الورق</span>'}</div>`;
 }
 const countOf = (p, animal) => p.herd.filter(c => c.kind !== 'pedigree' && c.animal === animal).length;
-function duelSide(v, ui, id, animal, n, key, count, note) {
+// هل عندي خانة عرض مفتوحة دلوقتي؟ (بجهز مقايضة، أو حد بيقايضني)
+function slotOpen(v, me, ui) {
+  const ph = v.phase;
+  if (ph.type === 'trade') return ph.target === me;
+  if ((ph.type !== 'turn' && ph.type !== 'retrade') || !ui.draft || v.players[v.turn].id !== me) return false;
+  return tradeablePairs(v, me).some(x => x.target === ui.draft.target && x.animal === ui.draft.animal);
+}
+function slotHTML(p, ui) {
+  const chosen = p.money.filter(m => ui.picked.has(m.id)).sort((a, b) => a.v - b.v);
+  return `<div class="dropzone ${chosen.length ? 'filled' : ''}" aria-label="خانة عرضك">${chosen.map(m => moneyHTML(m, true)).join('') || '<span>اسحب ورقك هنا</span>'}</div>`;
+}
+function duelSide(v, ui, id, animal, n, key, count, note, mySlot) {
   const p = v.players.find(x => x.id === id);
   const card = { kind: animal === 'rat' ? 'rat' : 'animal', animal };
   return `<div class="side">
     <div class="side-who">${faceOf(ui, p)}<b>${esc(p.name)}</b></div>
     <div class="stake n${n}">${Array.from({ length: n }, () => cardHTML(card, 'mini')).join('')}</div>
-    ${downCards(key, count)}
+    ${mySlot ? slotHTML(p, ui) : downCards(key, count)}
     <p class="tally">${note}</p>
   </div>`;
 }
 // المقايضة: الطرفين قصاد بعض، كروت الحيوان في النص، وتحت كل واحد ورقه المقلوب
-function duel(v, ui, { from, target, animal, n, key, offer, counter, fromNote, targetNote, title, controls }) {
+function duel(v, ui, { from, target, animal, n, key, offer, counter, fromNote, targetNote, title, controls, slot }) {
   return `<div class="arena solo duel"><div class="panel">
     <h2>${title}</h2>
     <div class="versus">
-      ${duelSide(v, ui, from, animal, n, key + '-a', offer, fromNote)}
+      ${duelSide(v, ui, from, animal, n, key + '-a', offer, fromNote, slot === from)}
       <span class="vs" aria-hidden="true">ضد</span>
-      ${duelSide(v, ui, target, animal, n, key + '-b', counter, targetNote)}
+      ${duelSide(v, ui, target, animal, n, key + '-b', counter, targetNote, slot === target)}
     </div>
     ${controls}
   </div></div>`;
@@ -167,9 +178,9 @@ function stage(v, me, ui, nameOf) {
       const mineP = v.players.find(p => p.id === me), other = v.players.find(p => p.id === draft.target);
       const n = countOf(mineP, draft.animal) === 2 && countOf(other, draft.animal) === 2 ? 2 : 1;
       const worth = sum(mineP.money.filter(m => picked.has(m.id)));
-      return duel(v, ui, { from: me, target: draft.target, animal: draft.animal, n, key: `draft-${v.log.length}-${draft.target}-${draft.animal}`,
+      return duel(v, ui, { slot: me, from: me, target: draft.target, animal: draft.animal, n, key: `draft-${v.log.length}-${draft.target}-${draft.animal}`,
         offer: picked.size, counter: 0, title: `هتقايض ${nameOf(draft.target)} على ${NAME[draft.animal]}`,
-        fromNote: picked.size ? `${picked.size} ورقة، قيمتهم ${worth} (إنت بس اللي شايف)` : 'دوس على ورقك من تحت', targetNote: 'مستني عرضك',
+        fromNote: picked.size ? `${picked.size} ورقة، قيمتهم ${worth} (إنت بس اللي شايف)` : 'اسحب ورقك من تحت للخانة', targetNote: 'مستني عرضك',
         controls: `<div class="row"><button class="btn g" data-do="trade">ابعت العرض (${picked.size} ورقة)</button><button class="btn q" data-pair="${draft.target}|${draft.animal}">رجوع</button></div>` });
     }
     const tradeUI = pairs.length ? `<div class="pick" aria-label="قايض على">${pairs.map(x => {
@@ -240,9 +251,9 @@ function stage(v, me, ui, nameOf) {
     const answer = mineTarget ? picked.size : 0;
     const worth = mineTarget ? sum(v.players.find(p => p.id === me).money.filter(m => picked.has(m.id))) : 0;
     const controls = mineTarget
-      ? `<p>تقبل وتاخد ورقه، ولا تختار ورق من تحت وتتحداه والأعلى يكسب؟</p><div class="row"><button class="btn" data-do="accept">اقبل العرض</button><button class="btn g" data-do="counter">اتحدى بـ ${picked.size} ورقة</button></div>`
+      ? `<p>تقبل وتاخد ورقه، ولا تسحب ورقك للخانة وتتحداه والأعلى يكسب؟</p><div class="row"><button class="btn" data-do="accept">اقبل العرض</button><button class="btn g" data-do="counter">اتحدى بـ ${picked.size} ورقة</button></div>`
       : `<p>مستنيين ${nameOf(ph.target)} يقبل أو يتحدى.</p>`;
-    return duel(v, ui, { from: ph.from, target: ph.target, animal: ph.animal, n: ph.n, key: `trade-${offerAt}`,
+    return duel(v, ui, { slot: mineTarget ? me : null, from: ph.from, target: ph.target, animal: ph.animal, n: ph.n, key: `trade-${offerAt}`,
       offer: ph.offerCount, counter: answer,
       title: `${nameOf(ph.from)} بيقايض ${nameOf(ph.target)} على ${ph.n > 1 ? 'كارتين ' : ''}${NAME[ph.animal]}${isRat ? ' (اللي يدفع أكتر يتخلص منه)' : ''}`,
       fromNote: ph.from === me ? `${ph.offerCount} ورقة، قيمتهم ${sum(ph.offer)}` : tallyText(ph.offerCount),
@@ -266,7 +277,7 @@ export function logText(e, nameOf) {
     case 'tradeOffer': return `${n(e.by)} قايض ${n(e.target)} على ${NAME[e.animal]} بـ${e.cards} ورقة`;
     case 'tradeAccept': return `${n(e.by)} قبل العرض`;
     case 'tradeReveal': return `${n(e.from)} و${n(e.target)} اتحدوا على ${NAME[e.animal]}`;
-    case 'tradeDone': return `${n(e.winner)} كسب المقايضة`;
+    case 'tradeDone': return `${n(e.winner)} كسب المقايضة على ${NAME[e.animal]}`;
     case 'end': return 'الجيم خلص';
   }
   return '';
@@ -287,6 +298,7 @@ export function tableClick(b, ui, toast) {
       ui.amount = '';
       return { type: 'bid', amount };
     }
+    case 'closeReveal': closeReveal(); return 'ui';
     case 'reveal': return { type: 'reveal' };
     case 'call': return { type: 'call' };
     case 'pay': return { type: 'pay', money: ids };
@@ -304,4 +316,97 @@ export function tableClick(b, ui, toast) {
 export function bindBidInput(root, ui) {
   root.addEventListener('input', e => { if (e.target.matches('.bid-input')) ui.amount = e.target.value; });
   root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.bid-input')) { e.preventDefault(); root.querySelector('[data-do="bidTyped"]')?.click(); } });
+}
+
+// ---------- لحظة الكشف: للطرفين بس ----------
+// كل لاعب بيشوف الكشف مرة واحدة. اللي حصل قبل ما تفتح الصفحة ما يطلعش تاني
+const seen = new Map();
+let base = null, lastLength = 0, open = null, flipped = '';
+export function closeReveal() { if (open) seen.set(open.me, open.at + 1); open = null; }
+function pendingReveal(v, me) {
+  if (base === null || v.log.length < lastLength) { base = v.log.length; seen.clear(); }
+  lastLength = v.log.length;
+  for (let i = seen.get(me) ?? base; i < v.log.length; i++) {
+    const e = v.log[i];
+    if (e.t === 'tradeReveal' && (e.from === me || e.target === me)) return { me, at: i, e };
+    if (e.t === 'tradeAccept' && (e.from === me || e.by === me)) return { me, at: i, e };
+  }
+  return null;
+}
+const faceUp = (values, total) => values
+  ? `<div class="faceup">${values.slice().sort((a, b) => a - b).map((x, i) => `<span class="card flip" style="--d:${i * 120}ms"><img src="art/money-${x}.webp" alt=""><b>${x}</b></span>`).join('') || '<em>ولا ورقة</em>'}</div><p class="total">المجموع ${total}</p>`
+  : `<p class="total">المجموع ${total}</p>`;
+function revealHTML(v, me, ui) {
+  open = pendingReveal(v, me);
+  if (!open) return '';
+  const { e } = open;
+  const accepted = e.t === 'tradeAccept';
+  const target = accepted ? e.by : e.target;
+  const mineIsFrom = e.from === me;
+  const other = v.players.find(p => p.id === (mineIsFrom ? target : e.from));
+  const isRat = e.animal === 'rat';
+  const tie = !accepted && e.a === e.b;
+  // مين كسب: في القبول المبادر، وفي التعادل التاني المبادر برضه
+  const fromWins = accepted || e.a > e.b || (tie && e.round === 2);
+  const iWin = mineIsFrom === fromWins;
+  const name = NAME[e.animal];
+  const title = accepted ? (mineIsFrom ? `${esc(other.name)} قبل عرضك` : 'قبلت العرض')
+    : tie && e.round !== 2 ? 'تعادل!' : iWin ? 'كسبت!' : 'خسرت';
+  const outcome = tie && e.round !== 2 ? 'كل واحد استرد ورقه، والمقايضة هتتعاد.'
+    : isRat ? ((accepted ? mineIsFrom : iWin) ? 'اتخلصت من الفار.' : 'الفار بقى معاك.')
+    : (accepted ? mineIsFrom : iWin) ? `${name} من نصيبك.` : `${name} من نصيب ${esc(other.name)}.`;
+  const columns = accepted
+    ? `<div><h3>${mineIsFrom ? 'ورقك اللي اتقبل' : `ورق ${esc(other.name)}، بقى معاك`}</h3>${faceUp(e.ao, e.amount)}</div>`
+    : `<div><h3>ورق ${esc(other.name)}</h3>${faceUp(mineIsFrom ? e.bo : e.ao, mineIsFrom ? e.b : e.a)}</div>
+       <div><h3>ورقك</h3>${faceUp(mineIsFrom ? e.ao : e.bo, mineIsFrom ? e.a : e.b)}</div>`;
+  const key = `${me}-${open.at}`;
+  const fresh = flipped !== key;
+  flipped = key;
+  const mood = accepted || (tie && e.round !== 2) ? 'even' : iWin ? 'won' : 'lost';
+  return `<div class="veil ${fresh ? 'fresh' : ''}"><div class="reveal ${mood}" role="dialog" aria-modal="true" aria-label="نتيجة المقايضة">
+    <h2>${title}</h2>
+    <div class="columns">${columns}</div>
+    <p class="outcome">${outcome}</p>
+    <button class="btn g" data-do="closeReveal">تمام</button>
+  </div></div>`;
+}
+
+// ---------- سحب الورق من الإيد للخانة وبالعكس (لمس أو ماوس) ----------
+export function bindDrag(root, picks, rerender) {
+  let drag = null, swallow = false;
+  const stop = () => { drag?.ghost?.remove(); document.querySelector('.dropzone.over')?.classList.remove('over'); drag = null; };
+  const zoneAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.dropzone, .dock');
+  root.addEventListener('pointerdown', e => {
+    const card = e.target.closest('[data-money]');
+    swallow = false;
+    if (!card || e.button > 0 || !root.querySelector('.dropzone')) return;
+    drag = { id: card.dataset.money, card, x: e.clientX, y: e.clientY, ghost: null };
+  });
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+      const box = drag.card.getBoundingClientRect();
+      drag.ghost = drag.card.cloneNode(true);
+      drag.ghost.classList.add('ghost');
+      drag.ghost.style.width = box.width + 'px';
+      document.body.append(drag.ghost);
+    }
+    e.preventDefault();
+    drag.ghost.style.translate = `${e.clientX}px ${e.clientY}px`;
+    root.querySelector('.dropzone')?.classList.toggle('over', !!zoneAt(e)?.matches('.dropzone'));
+  }, { passive: false });
+  addEventListener('pointerup', e => {
+    if (!drag) return;
+    const moved = !!drag.ghost, id = drag.id, where = moved && zoneAt(e);
+    stop();
+    if (!moved) return;
+    swallow = true; // الضغطة اللي بتيجي بعد السحب ما تتحسبش
+    setTimeout(() => (swallow = false), 0);
+    if (where?.matches('.dropzone')) picks().add(id);
+    else if (where) picks().delete(id);
+    rerender();
+  });
+  addEventListener('pointercancel', stop);
+  root.addEventListener('click', e => { if (swallow) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 }

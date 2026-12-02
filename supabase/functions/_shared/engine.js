@@ -274,7 +274,7 @@ export function reduce(state, action) {
       b.money.push(...ph.offer);
       if (ph.animal === 'rat') moveAnimal(a, b, 'rat', ph.n); // اتخلص من الفار
       else moveAnimal(b, a, ph.animal, ph.n);
-      log(s, { t: 'tradeAccept', by, from: ph.from, animal: ph.animal, n: ph.n, amount: sum(ph.offer) });
+      log(s, { t: 'tradeAccept', by, from: ph.from, animal: ph.animal, n: ph.n, amount: sum(ph.offer), ao: ph.offer.map(m => m.v) });
       advanceTurn(s);
       break;
     }
@@ -283,7 +283,7 @@ export function reduce(state, action) {
       ph.counter = takeMoney(P(s, by), action.money || []);
       const a = P(s, ph.from), b = P(s, ph.target);
       const ta = sum(ph.offer), tb = sum(ph.counter);
-      log(s, { t: 'tradeReveal', from: ph.from, target: ph.target, animal: ph.animal, a: ta, b: tb, round: ph.round });
+      log(s, { t: 'tradeReveal', from: ph.from, target: ph.target, animal: ph.animal, a: ta, b: tb, ao: ph.offer.map(m => m.v), bo: ph.counter.map(m => m.v), round: ph.round });
       if (ta === tb && ph.round === 1) {
         a.money.push(...ph.offer); b.money.push(...ph.counter);
         s.phase = { type: 'retrade', target: ph.target, animal: ph.animal };
@@ -334,8 +334,8 @@ export function viewFor(s, pid) {
   v.deckCount = v.deck.length; v.deck = null;
   // السجل: كل واحد يشوف بس الأرقام اللي كان هيشوفها على الترابيزة
   if (ph.type !== 'over') for (const e of v.log) {
-    if (e.t === 'tradeReveal' && pid !== e.from && pid !== e.target) { e.a = null; e.b = null; }
-    if (e.t === 'tradeAccept' && pid !== e.by && pid !== e.from) e.amount = null;
+    if (e.t === 'tradeReveal' && pid !== e.from && pid !== e.target) { e.a = null; e.b = null; e.ao = null; e.bo = null; }
+    if (e.t === 'tradeAccept' && pid !== e.by && pid !== e.from) { e.amount = null; e.ao = null; }
     if (e.t === 'sold' && pid !== e.to && pid !== e.from) e.paid = null;
     if (e.t === 'ratTake' && pid !== e.by) e.pot = null;
   }
