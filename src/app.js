@@ -19,7 +19,7 @@ const AVATAR_NAME = { ...NAME };
 // صورة اللاعب أو أول حرف من اسمه لو لسه ما اختارش
 function faceHTML(id, name) {
   const a = S.avatars[id];
-  return a ? `<span class="face pic"><img src="art/${a}.webp" alt=""></span>` : `<span class="face">${esc(name[0])}</span>`;
+  return a ? `<span class="face pic pf av-${a}"><img src="art/${a}.webp" alt=""></span>` : `<span class="face">${esc(name[0])}</span>`;
 }
 const roomFromUrl = () => new URLSearchParams(location.search).get('room')?.toUpperCase() || null;
 function setUrlRoom(code) {
@@ -60,7 +60,7 @@ function accountHTML() {
     ${S.picking ? `<section class="acct" id="acct" aria-label="حسابك">
       <div class="acct-head">${faceHTML(S.user.id, S.name)}<div><b>${esc(S.name)}</b><small>${mine ? AVATAR_NAME[mine] : 'لسه ما اخترتش صورة'}</small></div></div>
       <p>اختار صورتك</p>
-      <div class="avatars">${AVATARS.map(a => `<button data-avatar="${a}" aria-pressed="${mine === a}" aria-label="${AVATAR_NAME[a]}"><img src="art/${a}.webp" alt=""></button>`).join('')}</div>
+      <div class="avatars">${AVATARS.map(a => `<button data-avatar="${a}" aria-pressed="${mine === a}" aria-label="${AVATAR_NAME[a]}"><span class="pf av-${a}"><img src="art/${a}.webp" alt=""></span></button>`).join('')}</div>
       <button class="btn q wide" data-go="logout">خروج</button>
     </section>` : ''}
   </div>`;

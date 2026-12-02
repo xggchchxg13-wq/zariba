@@ -1,0 +1,28 @@
+/* صور البروفايل: وش كل حيوان كامل جوه الدايرة. المقاسات متقاسة من كل رسمة، والخلفية نفس لون الكارت */
+.pf{display:block;position:relative;overflow:hidden;border-radius:50%}
+.face.pic.pf{display:block;padding:0}
+.pf img,.face.pic.pf img,.avatars .pf img,.acct .avatars .pf img{position:absolute;max-width:none;width:var(--w);height:auto;aspect-ratio:auto;left:var(--x);top:var(--y);border:0;border-radius:0;object-fit:fill;transform:none}
+.avatars .pf{width:64px;height:64px;border:3px solid var(--white)}
+.acct .avatars .pf{width:100%;height:auto;aspect-ratio:1}
+.av-rooster{--w:103.5%;--x:4.2%;--y:7.6%}
+.pf.av-rooster,.face.pic.pf.av-rooster{background:#fac11b}
+.av-goose{--w:112.6%;--x:-16.4%;--y:-12.8%}
+.pf.av-goose,.face.pic.pf.av-goose{background:#c8a7e3}
+.av-cat{--w:111.9%;--x:-16.8%;--y:-10.2%}
+.pf.av-cat,.face.pic.pf.av-cat{background:#8147ad}
+.av-dog{--w:93.6%;--x:3.7%;--y:3.1%}
+.pf.av-dog,.face.pic.pf.av-dog{background:#91d4f3}
+.av-sheep{--w:93.1%;--x:0.4%;--y:-1.8%}
+.pf.av-sheep,.face.pic.pf.av-sheep{background:#85c05a}
+.av-goat{--w:85.9%;--x:7%;--y:4.6%}
+.pf.av-goat,.face.pic.pf.av-goat{background:#f5822b}
+.av-donkey{--w:95.8%;--x:4%;--y:10.6%}
+.pf.av-donkey,.face.pic.pf.av-donkey{background:#1cb3be}
+.av-pig{--w:88.7%;--x:6.1%;--y:-3.9%}
+.pf.av-pig,.face.pic.pf.av-pig{background:#c83d8c}
+.av-cow{--w:101.6%;--x:-6.4%;--y:-8.4%}
+.pf.av-cow,.face.pic.pf.av-cow{background:#2e64d0}
+.av-horse{--w:91.1%;--x:3.3%;--y:9.7%}
+.pf.av-horse,.face.pic.pf.av-horse{background:#7d151f}
+.av-rat{--w:88.7%;--x:4.3%;--y:-1.6%}
+.pf.av-rat,.face.pic.pf.av-rat{background:#87868b}
