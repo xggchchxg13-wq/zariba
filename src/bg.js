@@ -46,7 +46,14 @@ if (img && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   // لو الموبايل اتلف، بدّل الفيديو
   tall.addEventListener('change', () => {
     back.pause(); back.style.opacity = 0; back.src = source();
-    front.src = source(); front.style.opacity = 1; front.play().catch(() => {});
+    front.src = source(); front.style.opacity = 1; if (!document.body.classList.contains('still')) front.play().catch(() => {});
   });
-  front.play().catch(() => { front.remove(); back.remove(); });
+  // أثناء اللعب (body.still) الفيديو يقف ويختفي وتبان الصورة الثابتة، عشان ما يشتتش
+  const still = () => document.body.classList.contains('still');
+  new MutationObserver(() => {
+    if (still()) { front.pause(); back.pause(); }
+    else if (front.paused) front.play().catch(() => {});
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  if (!still()) front.play().catch(() => { front.remove(); back.remove(); });
 }

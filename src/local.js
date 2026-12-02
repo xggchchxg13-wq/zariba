@@ -205,6 +205,7 @@ function logLine(e) {
 
 function render() {
   app.innerHTML = state ? gameHTML() : setupHTML();
+  document.body.classList.toggle('still', !!state);
   const pr = app.querySelector('.price');
   if (pr && pr.textContent !== render.lastPrice) { pr.classList.add('pop'); render.lastPrice = pr.textContent; }
 }

@@ -137,6 +137,7 @@ function render() {
   else if (S.room && S.room.status === 'lobby') app.innerHTML = lobbyHTML();
   else if (S.room && S.view) app.innerHTML = gameHTML();
   else app.innerHTML = homeHTML();
+  document.body.classList.toggle('still', !!app.querySelector('main.table'));
   if (keepFocus) app.querySelector(`[name="${keepFocus}"]`)?.focus();
 }
 

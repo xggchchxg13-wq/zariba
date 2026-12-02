@@ -44,7 +44,7 @@ button{cursor:pointer;border:0;background:none}
 
 /* game shell */
 header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;width:100%;max-width:1240px;margin:0 auto}
-.top .mark{font:400 34px/1 var(--disp);color:var(--paper);background:var(--wood);padding:2px 18px 6px;border-radius:12px;border:3px solid var(--wood2);box-shadow:0 6px 12px var(--shade)}
+.top .mark{font:400 52px/1 var(--disp);color:var(--logo);-webkit-text-stroke:.11em var(--logo-ink);paint-order:stroke fill;text-shadow:0 .07em 0 var(--logo-deep),0 .14em .18em var(--logo-shade);rotate:-5deg;padding:0 8px}
 .seats{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-inline-start:auto}
 .seats span{color:var(--paper);font-weight:700;text-shadow:0 1px 3px var(--ink)}
 .deck{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:12px;padding:2px 10px 2px 4px;font-weight:700;box-shadow:0 3px 8px var(--shade)}
@@ -172,6 +172,7 @@ main.lobby-home{flex:1;width:min(560px,100%);margin:0 auto;padding:0 16px 40px;d
 
 /* moving background */
 video.bg{pointer-events:none}
+body.still video.bg{display:none}
 
 /* login tabs */
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--paper2);border-radius:14px;padding:4px}
@@ -202,7 +203,7 @@ main.home .setup{width:100%;margin:0}
  .log{max-height:220px}
 }
 @media(max-width:640px){
- .top .mark{font-size:26px}
+ .top .mark{font-size:40px}
  .pens{display:flex;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
  .pen{min-width:150px;scroll-snap-align:start}
  .counter{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;padding:8px;margin-inline:4px;min-height:0}
