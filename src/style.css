@@ -49,35 +49,52 @@ header.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 1
 .seats span{color:var(--paper);font-weight:700;text-shadow:0 1px 3px var(--ink)}
 .deck{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:12px;padding:2px 10px 2px 4px;font-weight:700;box-shadow:0 3px 8px var(--shade)}
 .deck img{width:26px;border-radius:4px}
-main.table{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:auto 1fr;gap:12px}
-.pens{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;list-style:none;padding:0}
-.pen{background:var(--paper);border-radius:var(--r);padding:8px;box-shadow:0 8px 16px var(--shade);min-width:0;transition:transform .2s ease-out}
-.pen.turn{background:var(--gold)}
-.pen.me{outline:3px solid var(--white)}
-.who{display:flex;align-items:center;gap:8px}
+main.table{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 12px;display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:auto 1fr;gap:12px}
+/* pens: every player on screen at once, 3 to 6, animals only */
+.pens{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;list-style:none;padding:0}
+.pen{background:var(--paper);border-radius:var(--r);padding:8px;box-shadow:0 8px 16px var(--shade);min-width:0;display:flex;flex-direction:column;gap:8px;border:3px solid var(--paper);transition:transform .2s ease-out}
+.pen.turn{background:var(--gold);border-color:var(--gold)}
+.pen.me{border-color:var(--go)}
+.pen.lead{border-color:var(--awn);transform:translateY(4px)}
+.who{display:flex;align-items:center;gap:8px;min-width:0}
+.who>span:last-child{min-width:0}
 .face{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font:20px var(--disp);background:var(--paper2);border:3px solid var(--wood)}
-.who b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
-.who small{font-size:12px;color:var(--ink2)}
+.who b{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who small{display:block;font-size:12px;color:var(--ink2)}
 .pen.turn .who small{color:var(--ink)}
-.herd{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;min-height:46px;padding:4px;border-radius:10px;background:repeating-linear-gradient(90deg,var(--woodl) 0 4px,transparent 4px 18px),var(--grass)}
-.stack{position:relative;width:30px;height:42px}
+.herd{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:8px 4px;align-content:start;min-height:64px;padding:6px 4px 8px;border-radius:10px;background:var(--back)}
+.herd .empty{grid-column:1/-1;align-self:center;text-align:center;color:var(--paper);font-size:12px;padding-top:12px}
+.stack{position:relative;aspect-ratio:5/7;max-width:48px}
 .stack img{width:100%;height:100%;object-fit:cover;border-radius:5px;border:2px solid var(--white);box-shadow:0 2px 4px var(--shade)}
-.stack i{position:absolute;bottom:-4px;left:-4px;font-style:normal;background:var(--ink);color:var(--paper);border-radius:99px;font-size:11px;padding:0 5px;line-height:16px}
-.stack.full img{border-color:var(--gold)}
+.stack b{position:absolute;top:0;left:0;background:var(--white);border-radius:4px 0 5px 0;font:400 11px/1 var(--disp);padding:1px 3px 2px;direction:ltr}
+.stack i{position:absolute;bottom:-6px;left:50%;translate:-50% 0;font-style:normal;font-weight:700;background:var(--ink);color:var(--paper);border-radius:99px;font-size:11px;padding:0 6px;line-height:16px}
+.stack.full img{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.stack.full i{background:var(--gold);color:var(--ink)}
 
-/* stall */
-.stall{align-self:start;filter:drop-shadow(0 16px 18px var(--shade))}
-.awning{height:40px;background:repeating-linear-gradient(90deg,var(--awn) 0 40px,var(--awn2) 40px 80px);border-radius:18px 18px 0 0;-webkit-mask:radial-gradient(20px at 50% calc(100% - 20px),var(--mask) 98%,transparent) 0 0/40px 100%,linear-gradient(var(--mask) 0 0) top/100% calc(100% - 20px) no-repeat;mask:radial-gradient(20px at 50% calc(100% - 20px),var(--mask) 98%,transparent) 0 0/40px 100%,linear-gradient(var(--mask) 0 0) top/100% calc(100% - 20px) no-repeat}
-.counter{background:repeating-linear-gradient(var(--woodl) 0 38px,var(--wood) 38px 41px);border-radius:0 0 22px 22px;border:5px solid var(--wood2);border-top:0;padding:10px 16px 18px;margin:-6px 10px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;min-height:330px}
-.counter.solo{grid-template-columns:minmax(0,1fr)}
-.panel{background:var(--paper);border-radius:18px;padding:14px;text-align:center;display:grid;gap:10px;min-width:0}
+/* stage: a deep green auction table with a gold rim */
+.stage-area{align-self:start;min-width:0}
+.arena{background:var(--back-pattern) center/110px auto,var(--back);border:4px solid var(--logo);border-radius:24px;box-shadow:0 0 0 4px var(--logo-ink),0 18px 32px var(--shade);padding:16px;margin:4px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.arena.solo{grid-template-columns:minmax(0,1fr)}
+.panel{background:var(--paper);border-radius:18px;padding:14px;text-align:center;display:grid;gap:8px;min-width:0}
 .panel h2{font:400 26px/1.2 var(--disp);overflow-wrap:break-word}
 .panel p{color:var(--ink2)}
-.price{font:400 78px/1 var(--disp);font-variant-numeric:tabular-nums;color:var(--awn)}
+.now{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}
+.price{font:400 76px/1 var(--disp);font-variant-numeric:tabular-nums;color:var(--logo);-webkit-text-stroke:.1em var(--logo-ink);paint-order:stroke fill;text-shadow:0 .06em 0 var(--logo-deep)}
+.price small{font-size:.32em;margin-inline-start:8px}
 .price.pop{animation:pop .35s ease-out}@keyframes pop{40%{transform:scale(1.16)}}
+.leader{display:grid;justify-items:center;gap:4px}
+.leader .face{width:52px;height:52px;font-size:26px;border-color:var(--logo)}
 .calls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 .calls span{padding:2px 12px;border-radius:99px;background:var(--paper2);font-weight:700;font-size:13px}
-.calls span.on{background:var(--ink);color:var(--paper)}
+.calls span.on{background:var(--awn);color:var(--white)}
+.feed{display:grid;gap:4px;border-top:2px dashed var(--paper2);padding-top:8px}
+.feed p{font-size:13px;font-weight:700}
+.feed ol{list-style:none;padding:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.feed li{display:flex;align-items:center;gap:6px;background:var(--paper2);border-radius:99px;padding:2px 10px 2px 2px;font-size:13px}
+.feed li:first-child{background:var(--gold)}
+.feed .face{width:24px;height:24px;font-size:13px;border-width:2px}
+.feed li b{font:400 18px var(--disp)}
+.feed-empty{font-size:13px}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pick{display:grid;gap:6px}
 .pick button{border-radius:12px;background:var(--paper2);padding:6px 10px;display:flex;align-items:center;gap:8px;justify-content:flex-start}
@@ -89,7 +106,7 @@ main.table{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 12px;
 .card>img{width:100%;height:100%;object-fit:cover;display:block;border-radius:6%/4.3%}
 .card b{position:absolute;top:0;left:0;background:var(--white);font:400 18cqw/1 var(--disp);direction:ltr;padding:3cqw 5cqw 4cqw;border-radius:8cqw 0 8cqw 0}
 .card .medal{position:absolute;left:6%;bottom:3%;width:42%}
-.stage{width:200px;rotate:-3deg;animation:drop .55s cubic-bezier(.2,1.4,.4,1)}
+.stage{width:190px;rotate:-3deg;animation:drop .55s cubic-bezier(.2,1.4,.4,1)}
 @keyframes drop{from{transform:translateY(-30px) scale(1.08);opacity:0}}
 .back{width:120px}
 
@@ -100,7 +117,7 @@ main.table{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 12px;
 .log li{padding:4px 8px;border-radius:8px;background:var(--paper2)}
 
 /* hand */
-.dock{position:sticky;bottom:0;z-index:2;background:linear-gradient(var(--wood),var(--wood2));padding:12px 12px 16px;border-top:6px solid var(--woodl)}
+.dock{position:sticky;bottom:0;z-index:2;background:var(--back-pattern) center/110px auto,var(--back-ink);padding:12px 12px 14px;border-top:4px solid var(--logo);box-shadow:0 -4px 0 var(--logo-ink)}
 .dockin{max-width:1240px;margin:auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .hand{display:flex;direction:ltr;padding-inline:10px;flex-wrap:wrap;row-gap:8px}
 .note{width:66px;margin-inline-start:-10px;padding:3px;border-radius:9px;transition:transform .18s ease-out}
@@ -199,17 +216,61 @@ main.home .setup{width:100%;margin:0}
 .opt:has(input:disabled){opacity:.7;cursor:default}
 
 @media(max-width:900px){
- main.table{grid-template-columns:minmax(0,1fr)}
+ main.table{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
  .log{max-height:220px}
 }
 @media(max-width:640px){
- .top .mark{font-size:40px}
- .pens{display:flex;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
- .pen{min-width:150px;scroll-snap-align:start}
- .counter{grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;padding:8px;margin-inline:4px;min-height:0}
- .stage{width:130px}.price{font-size:56px}.panel{width:100%}
- .note{width:48px;margin-inline-start:-6px}
- .btn{font-size:18px;padding-inline:14px}
- .dockin{justify-content:center;gap:10px}
+ header.top{padding:4px 10px;gap:8px;flex-wrap:nowrap}
+ .top .mark{font-size:34px}
+ .deck{font-size:12px;white-space:nowrap}
+ .seats{font-size:12px;justify-content:flex-end}
+ main.table{padding:0 8px 8px;gap:8px}
+ .pens{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .pens[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pen{padding:5px;gap:5px;border-radius:12px;border-width:2px}
+ .who{gap:5px}.who .face{width:26px;height:26px;font-size:14px;border-width:2px}
+ .who b{font-size:12px}.who small{font-size:10px}
+ .herd{grid-template-columns:repeat(auto-fill,minmax(23px,1fr));gap:8px 3px;min-height:48px;padding:4px 3px 7px}
+ .herd .empty{font-size:10px;padding-top:6px}
+ .stack img{border-width:1px;border-radius:3px}.stack b{font-size:8px;padding:0 2px 1px}.stack i{font-size:9px;line-height:13px;padding:0 4px}
+ .arena{gap:8px;padding:8px;border-width:3px;border-radius:18px}
+ .stage,.back{width:92px}
+ .panel{padding:8px;gap:6px;border-radius:12px}.panel h2{font-size:19px}.panel p{font-size:12px}
+ .price{font-size:46px}.now{gap:10px}.leader .face{width:36px;height:36px;font-size:18px}.leader b{font-size:12px}
+ .calls{gap:3px}.calls span{font-size:10px;padding:1px 6px}
+ .feed li{font-size:11px}
+ .note{width:46px;margin-inline-start:-6px}
+ .btn{font-size:16px;padding:4px 10px 9px}
+ .dock{padding:8px 6px}.dockin{justify-content:center;gap:4px}
+ .purse{display:flex;gap:8px;order:-1;width:100%;justify-content:center;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* fit: square face tiles keep six pens short enough for the auction and its buttons to stay on screen */
+.herd{flex:0 1 auto;grid-template-columns:repeat(5,minmax(0,1fr));min-height:52px;padding:4px 4px 8px}
+.pen{align-self:stretch}
+.stack{aspect-ratio:1;max-width:none}
+.stack img{object-position:50% 24%}
+.panel{padding:10px 12px;gap:6px}
+.panel h2{font-size:24px}
+.price{font-size:62px}
+.dock{padding:8px 12px 10px}
+.note{width:56px}
+@media(min-width:901px){
+ .arena{padding:12px;min-height:0}
+ .stage{width:170px}
+ .btn{font-size:20px}
+}
+@media(max-width:640px){
+ .herd{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 2px;min-height:34px;padding:3px 3px 7px}
+ .pen{gap:4px;padding:4px}
+ .panel{padding:6px;gap:4px}.panel h2{font-size:18px}.price{font-size:40px}
+ .stage,.back{width:84px}
+ .note{width:44px}
+ .dock{padding:6px}
+}
+.herd{flex:1 1 auto;align-content:start}
+.stack i{direction:ltr}
+.pick{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));max-height:136px;overflow:auto;padding:2px;scrollbar-color:var(--woodl) var(--paper)}
+.pick button{font-size:13px;padding:4px 8px;text-align:right}
+@media(max-width:640px){.pick{grid-template-columns:repeat(2,minmax(0,1fr));max-height:120px}.pick img{width:22px;height:30px}}
