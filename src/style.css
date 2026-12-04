@@ -19,7 +19,9 @@ body{font-family:var(--body);font-weight:500;color:var(--ink);min-height:100vh;b
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--white);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
-.bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+/* الخلفية: صورة ثابتة واحدة. طبقة fixed لوحدها عشان ما تتعادش رسمتها مع السكرول */
+html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("../art/background.webp") 50% 60%/cover no-repeat}
+@media(orientation:portrait){html::before{background-position:20% 60%}}
 #app{min-height:100vh;display:flex;flex-direction:column}
 
 /* buttons */
@@ -199,9 +201,6 @@ main.lobby-home{flex:1;width:min(560px,100%);margin:0 auto;padding:0 16px 40px;d
 .record .games small{color:var(--ink2)}
 .record .games button.won small{color:var(--ink)}
 
-/* moving background */
-video.bg{pointer-events:none}
-body.still video.bg{display:none}
 
 /* login tabs */
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--paper2);border-radius:14px;padding:4px}
