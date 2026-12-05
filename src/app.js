@@ -160,9 +160,10 @@ async function loadAvatars(ids) {
   for (const p of data || []) S.avatars[p.id] = p.avatar;
 }
 async function loadGames() {
-  const { data } = await sb.from('games').select('id,players,started_at,ended_at,winner_ids').not('ended_at', 'is', null).order('ended_at', { ascending: false }).limit(50);
+  const { data } = await sb.from('games').select('id,players,started_at,ended_at,winner_ids').contains('player_ids', [S.user.id]).not('ended_at', 'is', null).order('ended_at', { ascending: false }).limit(50);
   S.games = data || [];
-  await loadAvatars([...new Set(S.games.flatMap(x => x.players.map(p => p.id)))]);
+  // الصور اللي عندنا خلاص مش بنطلبها تاني
+  await loadAvatars([...new Set(S.games.flatMap(x => x.players.map(p => p.id)))].filter(id => !(id in S.avatars)));
   render();
 }
 // نشيل من الاختيار الورق اللي مبقاش معانا، ونفضّي كل حاجة مع بداية دور جديد
@@ -214,8 +215,8 @@ setInterval(() => { if (S.room && !document.hidden) warm(); }, 45000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.room) { warm(); sync(); } });
 
 // الأوضة بتتقرا من الداتابيز مباشرة، أسرع من إنها تعدّي على الدالة
-async function openRoom(code) {
-  const { data: room } = await sb.from('rooms').select('*').eq('code', code).maybeSingle();
+async function openRoom(code, known) {
+  const room = known ?? (await sb.from('rooms').select('*').eq('code', code).maybeSingle()).data;
   if (!room) throw new Error('الأوضة دي مش موجودة');
   S.room = room; S.view = null; setUrlRoom(room.code);
   await Promise.all([loadAvatars(room.players.map(p => p.id)), room.game_id ? loadView(room.game_id) : null]);
@@ -224,7 +225,7 @@ async function openRoom(code) {
 async function enterRoom(code) {
   S.err = '';
   const room = await call('joinRoom', { code });
-  await openRoom(room.code);
+  await openRoom(room.code, room);
 }
 // صور الكروت تتحمّل مرة واحدة من بدري بدل ما كل كارت يستنى أول ما يظهر
 function preload() {
@@ -255,11 +256,11 @@ function leaveRoomLocal() {
 async function onSession(session) {
   S.user = session?.user ?? null;
   if (!S.user) { S.room = null; S.view = null; return render(); }
-  const { data } = await sb.from('profiles').select('name').eq('id', S.user.id).maybeSingle();
+  const { data } = await sb.from('profiles').select('name,avatar').eq('id', S.user.id).maybeSingle();
   S.name = data?.name ?? '';
+  if (data) S.avatars[S.user.id] = data.avatar;
   render();
   warm(); watchViews(); loadGames();
-  loadAvatars([S.user.id]).then(render);
   const code = roomFromUrl();
   if (code) { try { await enterRoom(code); } catch (e) { S.err = e.message; setUrlRoom(null); } }
   render();

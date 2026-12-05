@@ -1,5 +1,5 @@
 // الاتصال بـ Supabase. المفتاح ده publishable: معمول عشان يتحط في المتصفح، والحماية من صلاحيات الجداول.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
+import { createClient } from './vendor/supabase.js';
 
 const URL = 'https://xjolkyrcltaasltxetgc.supabase.co';
 const FUNCTION = 'quick-task'; // اسم دالة السيرفر في لوحة Supabase
