@@ -97,9 +97,6 @@ main.table{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 14px;
 .leader{display:grid;justify-items:center;gap:6px}
 .leader .face{width:62px;height:62px;font-size:30px;border-color:var(--logo);box-shadow:0 0 0 4px var(--crimson)}
 .leader b{background:var(--paper);color:var(--ink);border-radius:99px;padding:0 12px}
-.calls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
-.calls span{padding:2px 14px;border-radius:99px;border:2px solid var(--mist);color:var(--mist);font-weight:700;font-size:13px}
-.calls span.on{background:var(--crimson);border-color:var(--logo);color:var(--white)}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;max-height:136px;overflow:auto;padding:2px;scrollbar-color:var(--logo) var(--night2)}
 .pick button{border-radius:12px;background:var(--paper);color:var(--ink);padding:4px 8px;display:flex;align-items:center;gap:8px;text-align:right;font-size:13px}
@@ -242,7 +239,6 @@ main.home .setup{width:100%;margin:0}
  .panel{gap:5px;padding:0}.panel h2{font-size:19px}.panel p{font-size:12px}
  .now{gap:14px}.eartag{min-width:84px;padding:25px 8px 7px}.eartag span{font-size:10px}.price{font-size:38px}
  .leader .face{width:40px;height:40px;font-size:20px}.leader b{font-size:11px;padding:0 8px}
- .calls{gap:3px}.calls span{font-size:10px;padding:0 6px;border-width:1.5px}
  .pick{grid-template-columns:repeat(2,minmax(0,1fr));max-height:120px}.pick img{width:22px;height:30px}
  .note{width:44px;margin-inline-start:-6px}
  .btn{font-size:16px;padding:4px 10px 9px}

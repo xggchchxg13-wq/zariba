@@ -1,6 +1,7 @@
 // زريبه: نسخة تجريبية على جهاز واحد (كل اللاعبين على نفس الشاشة). اللعب أونلاين هيستخدم نفس المحرك.
 import { newGame, reduce, viewFor, DEFAULT_OPTIONS } from './engine.js';
 import { tableHTML, tableClick, bindBidInput, bindDrag, closeReveal, splash, esc } from './table.js';
+import { callAlert } from './alerts.js';
 
 const KEY = 'zariba.local';
 const app = document.getElementById('app');
@@ -70,6 +71,7 @@ function gameHTML() {
 
 function render() {
   app.innerHTML = state ? gameHTML() : setupHTML();
+  if (callAlert(state && 'local', state)) app.querySelector('.now')?.classList.add('ding');
   const pr = app.querySelector('.price');
   if (pr && pr.textContent !== render.lastPrice) { pr.classList.add('pop'); render.lastPrice = pr.textContent; }
 }

@@ -43,8 +43,6 @@
 .eartag{background:linear-gradient(var(--brass),var(--brass2));border-radius:14px;color:var(--walnut);box-shadow:inset 0 -5px 0 var(--logo-deep),0 8px 14px var(--felt-shade);rotate:0deg}
 .eartag::before{content:"";position:absolute;top:8px;width:10px;height:10px;border-radius:50%;background:var(--baize2);box-shadow:0 0 0 2px var(--logo-deep)}
 .leader .face{box-shadow:0 0 0 4px var(--brass)}
-.calls span{border-color:rgba(242,195,90,.6);color:var(--brass)}
-.calls span.on{background:var(--brass);color:var(--walnut);border-color:var(--brass)}
 .pick button{background:var(--paper)}
 .panel .scores{color:var(--ink)}
 
@@ -84,7 +82,6 @@ main.table{grid-template-columns:minmax(0,1fr)}
 .panel h2+p{font-size:13px;line-height:1.3}
 .eartag{padding:22px 14px 4px;min-width:108px}.eartag::before{top:6px}.price{font-size:44px}
 .leader .face{width:46px;height:46px}
-.calls span{line-height:1.4}
 .arena{border-width:12px;padding:8px 14px}
 .herd{min-height:56px}
 .note[aria-pressed="true"]{transform:translateY(-9px)}
@@ -269,3 +266,9 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .mine-tag small{font-size:10px}.mine-tag b{font-size:13px}
   .wood{padding:4px}.wood .note{width:36px}
 }
+/* آخر مزايدة زوّدت قد إيه، ونبضة مع كل عدّة للي قافل الصوت */
+.leader .raise{background:var(--brass);color:var(--walnut);border-radius:99px;padding:0 12px;font-size:15px;line-height:1.5}
+.now.ding{animation:ding .45s ease-in-out 2}
+@keyframes ding{50%{transform:scale(1.09)}}
+@media (max-width:640px){.leader .raise{font-size:12px;padding:0 8px}}
+@media (prefers-reduced-motion:reduce){.now.ding{animation:none}}

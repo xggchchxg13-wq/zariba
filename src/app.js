@@ -2,7 +2,7 @@
 import { sb, signIn, signUp, signOut, call, warm } from './net.js';
 import { tableHTML, tableClick, bindBidInput, bindDrag, splash, actorOf, esc } from './table.js';
 import { openHelp } from './help.js';
-import { turnAlert, soundOn, toggleSound } from './alerts.js';
+import { turnAlert, callAlert, soundOn, toggleSound } from './alerts.js';
 import { canInstall, install, onInstallChange } from './install.js';
 import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
@@ -146,6 +146,7 @@ function render() {
   if (seated && seated !== render.seated) splash();
   render.seated = seated;
   turnAlert(!!seated && S.view.phase.type !== 'over' && actorOf(S.view) === S.user.id);
+  if (callAlert(seated, S.view)) app.querySelector('.now')?.classList.add('ding');
   render.idle = !!stalled();
   if (keepFocus) app.querySelector(`[name="${keepFocus}"]`)?.focus();
 }

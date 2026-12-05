@@ -211,14 +211,16 @@ function stage(v, me, ui, nameOf) {
       ? `<button class="btn r" data-do="call">${ph.bidder ? callNames[ph.calls] : callNames[ph.calls] + (ph.calls === 2 ? ' (ليك ببلاش)' : '')}</button>`
       : (ph.banned || []).includes(me) ? '<p>فلوسك ما كفتش، استنى المزاد الجاي.</p>'
       : bidControls(v, me, ui, count);
+    // الزيادة = السعر الحالي ناقص المزايدة اللي قبلها في نفس المزاد
+    const before = v.log[v.log.length - 2];
+    const raise = ph.bid - (before?.t === 'bid' ? before.amount : 0);
     return box(cardHTML(ph.card, 'stage'), `
       <h2>${count ? `مزاد سلالة ${NAME[ph.card.animal]}، بعدد الورق` : `مزاد ${NAME[ph.card.animal]}`}</h2>
       <p>مدير المزاد: ${nameOf(ph.auctioneer)}</p>
       <div class="now">
         <div class="eartag"><span>${count ? 'عدد الورق' : 'السعر'}</span><div class="price">${ph.bid}</div></div>
-        <div class="leader">${ph.bidder ? `<small>آخر واحد زوّد</small>${faceOf(ui, v.players.find(p => p.id === ph.bidder))}<b>${nameOf(ph.bidder)}</b>` : '<b>مين يفتح؟</b>'}</div>
+        <div class="leader">${ph.bidder ? `<small>آخر واحد زوّد</small>${faceOf(ui, v.players.find(p => p.id === ph.bidder))}<b>${nameOf(ph.bidder)}</b><strong class="raise"><bdi dir="ltr">+${raise}</bdi>${count ? ' ورقة' : ''}</strong>` : '<b>مين يفتح؟</b>'}</div>
       </div>
-      <div class="calls">${callNames.map((c, i) => `<span class="${i < ph.calls ? 'on' : ''}">${c}</span>`).join('')}</div>
       ${controls}`);
   }
 
