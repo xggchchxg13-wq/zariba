@@ -351,3 +351,12 @@ test('مدير المزاد اللي معهوش السعر ما يقدرش يا�
   s = reduce(s, { type: 'settle', by: 'a', buyBack: false });
   assert.equal(s.phase.type, 'pay');
 });
+
+test('كل جيم الورق بيتخلط من جديد، وأي كارت ممكن يطلع في الأول', () => {
+  const deal = () => newGame({ players }).deck.map(c => c.uid);
+  const orders = new Set(Array.from({ length: 200 }, () => deal().join()));
+  assert.equal(orders.size, 200);
+  const first = new Set(Array.from({ length: 3000 }, () => deal()[0]));
+  assert.equal(first.size, 54);
+  assert.deepEqual(deal().sort((a, b) => a - b), Array.from({ length: 54 }, (_, i) => i + 1));
+});

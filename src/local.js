@@ -103,7 +103,7 @@ app.addEventListener('click', e => {
       if (new Set(names).size !== names.length) return (document.getElementById('err').textContent = 'كل لاعب لازم اسمه مختلف');
       localStorage.setItem(KEY + '.names', JSON.stringify(names));
       const options = DEFAULT_OPTIONS;
-      state = newGame({ players: names.map((name, i) => ({ id: 'p' + i, name })), options, seed: Date.now() });
+      state = newGame({ players: names.map((name, i) => ({ id: 'p' + i, name })), options });
       me = state.players[0].id; save(); render(); return splash();
     }
     case 'follow': follow = !follow; localStorage.setItem(KEY + '.follow', follow ? '1' : '0'); if (follow) me = whoActs(state) ?? me; return render();

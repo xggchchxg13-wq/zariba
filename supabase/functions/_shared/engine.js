@@ -23,19 +23,27 @@ class RuleError extends Error {}
 const fail = msg => { throw new RuleError(msg); };
 export { RuleError };
 
-// ---------- عشوائية قابلة للتكرار ----------
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+// ---------- خلط الورق ----------
+// في اللعب: رقم عشوائي جديد من crypto لكل تبديلة، ومن غير انحياز، فكل ترتيب ممكن وبنفس الفرصة
+function secureInt(n) {
+  const limit = 2 ** 32 - (2 ** 32 % n);
+  const box = new Uint32Array(1);
+  do crypto.getRandomValues(box); while (box[0] >= limit);
+  return box[0] % n;
 }
-function shuffle(arr, rand) {
+// للاختبارات بس: بذرة ثابتة تدّي نفس الترتيب
+function seededInt(seed) {
+  let s = seed >>> 0 || 1;
+  return n => Math.floor(((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32) * n);
+}
+function shuffle(arr, randInt) {
   const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
 
 // ---------- الإعداد ----------
-export function newGame({ players, options = {}, seed = Date.now() }) {
+export function newGame({ players, options = {}, seed }) {
   if (players.length < 3 || players.length > 6) fail('اللعب من 3 لـ 6 لاعبين');
   const opts = { ...DEFAULT_OPTIONS, ...options };
   let uid = 0;
@@ -43,13 +51,11 @@ export function newGame({ players, options = {}, seed = Date.now() }) {
   for (const a of ANIMALS) for (let i = 0; i < 4; i++) cards.push({ uid: ++uid, kind: 'animal', animal: a.id });
   if (opts.pedigree) for (const a of ANIMALS) cards.push({ uid: ++uid, kind: 'pedigree', animal: a.id });
   if (opts.rats) for (let i = 0; i < 4; i++) cards.push({ uid: ++uid, kind: 'rat', animal: 'rat' });
-  const rand = rng(seed);
   let mid = 0;
   const state = {
     seq: 0,
     options: opts,
-    seedNext: Math.floor(rand() * 2 ** 31),
-    deck: shuffle(cards, rand),
+    deck: shuffle(cards, seed === undefined ? secureInt : seededInt(seed)),
     donkeysSeen: 0,
     players: players.map(p => ({
       id: p.id, name: p.name,

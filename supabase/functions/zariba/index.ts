@@ -115,8 +115,8 @@ const ops: Record<string, (me: Player, body: any, early?: any) => Promise<unknow
     if (room.host !== me.id) oops('صاحب الأوضة بس اللي يبدأ');
     if (room.status === 'playing') oops('الجيم شغال فعلًا');
     if (room.players.length < 3) oops('محتاجين 3 لاعبين على الأقل');
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    const state = { ...newGame({ players: room.players, options: room.options, seed }), at: Date.now() };
+    // من غير بذرة: الورق كله بيتخلط من جديد بعشوائية السيرفر
+    const state = { ...newGame({ players: room.players, options: room.options }), at: Date.now() };
     const { data: game, error } = await db.from('games').insert({
       room_code: room.code, player_ids: room.players.map(p => p.id), players: room.players, options: state.options, state, seq: state.seq,
     }).select('id').single();

@@ -233,12 +233,15 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mine.turn .mine-tag{background:#ffd766}
 .mine-flag{position:absolute;bottom:calc(100% + 4px);right:0;white-space:nowrap;font:400 17px/1.3 var(--disp);background:var(--logo);color:var(--logo-ink);border:2.5px solid var(--logo-ink);border-radius:99px;padding:0 14px 2px;box-shadow:0 6px 10px var(--shade)}
 .mine.lead:not(.turn) .mine-tag{background:var(--brass)}
-.herd.tray{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:14px;min-height:76px;max-height:150px;padding:12px 12px 12px 14px;overflow-y:auto;background:none;box-shadow:none;border-radius:0;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
-.herd.tray .stack{width:52px;flex:none}
+.herd.tray{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:14px;min-height:108px;max-height:210px;padding:12px 12px 12px 14px;overflow-y:auto;background:none;box-shadow:none;border-radius:0;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+.herd.tray .stack{width:62px;aspect-ratio:5/7;flex:none}
+/* حيواناتي كروت كاملة بإطارها الأبيض، مش مربعات */
+.herd.tray .stack img:not(.seal){object-position:50% 50%;border-width:3px;border-radius:7px;background:var(--white)}
+.herd.tray .stack>b{font-size:14px;padding:1px 4px 3px;border-radius:7px 0 7px 0}
 .herd.tray .empty{font-size:13px}
 .wood{background:var(--grain) 0 0/520px 200px,linear-gradient(180deg,var(--walnut2),var(--walnut));border-top:4px solid var(--brass);box-shadow:inset 0 1px 0 rgba(255,220,160,.2);padding:12px 12px 10px}
-.toast{bottom:230px}
-.arena.duel,.arena.ratpit{scroll-margin-bottom:230px}
+.toast{bottom:250px}
+.arena.duel,.arena.ratpit{scroll-margin-bottom:250px}
 @media(max-width:640px){
   .pens{grid-template-columns:repeat(3,minmax(0,1fr))}
   .pens[data-n="2"],.pens[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -248,19 +251,20 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   .mine.lead .mine-tag small{white-space:normal;text-align:center}
   .mine-flag{font-size:13px;padding:0 10px 1px;border-width:2px}
   main.table{align-content:start}
-  .herd.tray{min-height:56px;max-height:118px;gap:11px 9px;padding:10px 6px 10px 8px}
-  .herd.tray .stack{width:36px}
-  .herd.tray .stack b{display:block;font-size:8px}
+  .herd.tray{min-height:78px;max-height:152px;gap:11px 9px;padding:10px 6px 10px 8px}
+  .herd.tray .stack{width:42px}
+  .herd.tray .stack img:not(.seal){border-width:2px;border-radius:5px}
+  .herd.tray .stack>b{display:block;font-size:10px;padding:0 3px 2px;border-radius:5px 0 5px 0}
   .wood{padding:6px}
-  .toast{bottom:200px}
-  .arena.duel,.arena.ratpit{scroll-margin-bottom:200px}
+  .toast{bottom:260px}
+  .arena.duel,.arena.ratpit{scroll-margin-bottom:260px}
 }
 /* موبايل بالعرض: الشاشة قصيرة، فالصينية أصغر */
 @media(max-height:500px){
   header.top{padding-block:2px}
   .pens{padding-top:30px}
   .pens .herd{grid-template-columns:repeat(6,minmax(0,1fr));min-height:34px;padding-block:7px}
-  .herd.tray{min-height:46px;max-height:56px;padding-block:8px}
+  .herd.tray{min-height:62px;max-height:70px;padding-block:8px}
   .herd.tray .stack{width:32px}
   .mine-tag small{font-size:10px}.mine-tag b{font-size:13px}
   .wood{padding:4px}.wood .note{width:36px}
