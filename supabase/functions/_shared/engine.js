@@ -195,7 +195,7 @@ export function reduce(state, action) {
       log(s, { t: 'bid', by, amount, mode: ph.mode });
       break;
     }
-    case 'call': { // ألا أونا، ألا دوي، اتباعت
+    case 'call': { // واحد، اتنين، اتباعت
       if (ph.type !== 'auction' || by !== ph.auctioneer) fail('مدير المزاد بس');
       ph.calls++;
       if (ph.calls < 3) break;
@@ -205,7 +205,7 @@ export function reduce(state, action) {
         advanceTurn(s);
         break;
       }
-      s.phase = { type: 'settle', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: ph.bid, bidder: ph.bidder };
+      s.phase = { type: 'settle', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: ph.bid, bidder: ph.bidder, banned: ph.banned || [] };
       break;
     }
     case 'settle': { // مدير المزاد: يبيع أو يشتري بنفس السعر
@@ -218,10 +218,12 @@ export function reduce(state, action) {
     case 'pay': {
       if (ph.type !== 'pay' || by !== ph.buyer) fail('مش إنت اللي بتدفع');
       const payer = P(s, by);
-      if (action.cannot || (ph.mode === 'value' ? sum(payer.money) < ph.bid : payer.money.length < ph.bid)) {
+      const canPay = ph.mode === 'value' ? sum(payer.money) >= ph.bid : payer.money.length >= ph.bid;
+      if (action.cannot && canPay) fail('معاك اللي يكفي، لازم تدفع');
+      if (!canPay) {
         // معهوش: فلوسه تتكشف والمزاد يتعاد
         log(s, { t: 'bust', by, money: payer.money.map(m => m.v) });
-        s.phase = { type: 'auction', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: 0, bidder: null, calls: 0, banned: by === ph.auctioneer ? [] : [by] };
+        s.phase = { type: 'auction', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: 0, bidder: null, calls: 0, banned: by === ph.auctioneer ? ph.banned || [] : [...(ph.banned || []), by] };
         break;
       }
       const pick = action.money || [];

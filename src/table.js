@@ -28,7 +28,7 @@ function herdHTML(p) {
 }
 const faceOf = (ui, p) => ui.face ? ui.face(p.id, p.name) : `<span class="face">${esc(p.name[0])}</span>`;
 // مين اللي مطلوب منه يتحرك دلوقتي
-function actorOf(v) {
+export function actorOf(v) {
   const ph = v.phase;
   if (ph.type === 'over') return null;
   if (ph.type === 'rat') return ph.order[ph.pos % ph.order.length];
@@ -39,10 +39,12 @@ function actorOf(v) {
 function penHTML(p, v, me, ui, seat) {
   const turn = p.id === actorOf(v);
   const lead = v.phase.bidder === p.id;
-  const status = lead ? 'أعلى مزايد' : `${p.herd.length} حيوان`;
-  return `<li class="pen ${turn ? 'turn' : ''} ${lead ? 'lead' : ''} ${p.id === me ? 'me' : ''}" style="--c:var(--seat${seat + 1})" ${turn ? 'aria-current="true"' : ''}>
+  const away = ui.online?.(p.id) === false;
+  const notes = p.moneyCount ?? p.money?.length;
+  const status = away ? 'مش متصل' : lead ? 'أعلى مزايد' : `${p.herd.length} حيوان`;
+  return `<li class="pen ${turn ? 'turn' : ''} ${lead ? 'lead' : ''} ${p.id === me ? 'me' : ''} ${away ? 'away' : ''}" style="--c:var(--seat${seat + 1})" ${turn ? 'aria-current="true"' : ''}>
     ${turn ? `<span class="flag">${p.id === me ? 'دورك' : 'الدور عليه'}</span>` : ''}
-    <div class="who">${faceOf(ui, p)}<span><b>${esc(p.name)}</b><small>${status}</small></span></div>
+    <div class="who">${faceOf(ui, p)}<span><b>${esc(p.name)}</b><small>${status}</small><em class="wad" title="عدد ورق الفلوس اللي معاه">${notes} ورق فلوس</em></span></div>
     <div class="herd" aria-label="حيوانات ${esc(p.name)}">${herdHTML(p)}</div>
   </li>`;
 }
@@ -79,7 +81,7 @@ export function tableHTML(v, me, ui, extra = '') {
   </header>
   <main class="table">
     <ul class="pens" data-n="${v.players.length}" style="--n:${v.players.length}">${v.players.map((p, i) => penHTML(p, v, me, ui, i)).join('')}</ul>
-    <section class="stage-area" aria-label="الترابيزة">${newsHTML(v, nameOf)}${stageHTML(v)}</section>
+    <section class="stage-area" aria-label="الترابيزة">${v.phase.type === 'over' ? '' : `<p class="deck-left">${v.deckCount ? `باقي ${v.deckCount} كارت` : 'الكوتشينة خلصت، قايضوا'}</p>`}${newsHTML(v, nameOf)}${stageHTML(v)}</section>
   </main>
   ${v.phase.type === 'over' ? '' : `<footer class="dock"><div class="dockin">
     <div class="hand" aria-label="فلوسك">${mine.money.filter(m => !(slotOpen(v, me, ui) && picked.has(m.id))).sort((a, b) => a.v - b.v).map(m => moneyHTML(m, picked.has(m.id))).join('') || '<span class="purse">مفيش ورق في إيدك</span>'}</div>
@@ -205,7 +207,7 @@ function stage(v, me, ui, nameOf) {
   if (ph.type === 'auction') {
     const count = ph.mode === 'count';
     const amIAuctioneer = ph.auctioneer === me;
-    const callNames = ['ألا أونا', 'ألا دوي', 'اتباعت'];
+    const callNames = ['واحد', 'اتنين', 'اتباعت'];
     const controls = amIAuctioneer
       ? `<button class="btn r" data-do="call">${ph.bidder ? callNames[ph.calls] : callNames[ph.calls] + (ph.calls === 2 ? ' (ليك ببلاش)' : '')}</button>`
       : (ph.banned || []).includes(me) ? '<p>فلوسك ما كفتش، استنى المزاد الجاي.</p>'
@@ -232,9 +234,11 @@ function stage(v, me, ui, nameOf) {
 
   if (ph.type === 'pay') {
     const count = ph.mode === 'count';
+    const wallet = ph.buyer === me ? v.players.find(p => p.id === me).money : [];
+    const canPay = count ? wallet.length >= ph.bid : sum(wallet) >= ph.bid;
     return box(cardHTML(ph.card, 'stage'), ph.buyer === me
-      ? `<h2>ادفع ${ph.bid}${count ? ' ورقة' : ''} لـ${nameOf(ph.seller)}</h2><p>${count ? 'أي ورق، حتى الأصفار.' : 'مفيش فكة.'} اختار من تحت.</p>
-         <div class="row"><button class="btn" data-do="pay">ادفع</button><button class="btn q" data-do="cannot">مش معايا</button></div>`
+      ? `<h2>ادفع ${ph.bid}${count ? ' ورقة' : ''} لـ${nameOf(ph.seller)}</h2><p>${!canPay ? 'اللي معاك مش مكفي. فلوسك هتتكشف والمزاد هيتعاد.' : `${count ? 'أي ورق، حتى الأصفار.' : 'مفيش فكة.'} اختار من تحت.`}</p>
+         <div class="row">${canPay ? '<button class="btn" data-do="pay">ادفع</button>' : '<button class="btn r" data-do="cannot">مش معايا</button>'}</div>`
       : `<h2>${nameOf(ph.buyer)} بيدفع</h2><p>${ph.bid}${count ? ' ورقة' : ''} لـ${nameOf(ph.seller)}.</p>`);
   }
 

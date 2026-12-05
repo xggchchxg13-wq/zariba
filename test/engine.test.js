@@ -273,3 +273,21 @@ test('لاعب من غير ورق فلوس والكوتشينة خلصت: يقد
   s = reduce(s, { type: 'tradeAccept', by: 'b' });
   assert.equal(s.players[0].herd.length, 2);
 });
+
+test('اللي معاه يكفي ما ينفعش يقول مش معايا، واللي ما معهوش بيفضلوا ممنوعين على نفس الكارت', () => {
+  let s = game([card('animal', 'cow'), card('animal', 'cat')], { rats: false, pedigree: false });
+  const sell = (who, amount) => {
+    s = reduce(s, { type: 'bid', by: who, amount });
+    for (let i = 0; i < 3; i++) s = reduce(s, { type: 'call', by: 'a' });
+    s = reduce(s, { type: 'settle', by: 'a', buyBack: false });
+  };
+  s = reduce(s, { type: 'reveal', by: 'a' });
+  sell('b', 10);
+  assert.throws(() => reduce(s, { type: 'pay', by: 'b', cannot: true }), RuleError);
+  s = game([card('animal', 'cow'), card('animal', 'cat')], { rats: false, pedigree: false });
+  s = reduce(s, { type: 'reveal', by: 'a' });
+  sell('b', 500); s = reduce(s, { type: 'pay', by: 'b', cannot: true });
+  sell('c', 500); s = reduce(s, { type: 'pay', by: 'c', cannot: true });
+  assert.deepEqual(s.phase.banned, ['b', 'c']);
+  assert.throws(() => reduce(s, { type: 'bid', by: 'b', amount: 10 }), RuleError);
+});

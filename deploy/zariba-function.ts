@@ -200,7 +200,7 @@ export function reduce(state, action) {
       log(s, { t: 'bid', by, amount, mode: ph.mode });
       break;
     }
-    case 'call': { // ألا أونا، ألا دوي، اتباعت
+    case 'call': { // واحد، اتنين، اتباعت
       if (ph.type !== 'auction' || by !== ph.auctioneer) fail('مدير المزاد بس');
       ph.calls++;
       if (ph.calls < 3) break;
@@ -210,7 +210,7 @@ export function reduce(state, action) {
         advanceTurn(s);
         break;
       }
-      s.phase = { type: 'settle', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: ph.bid, bidder: ph.bidder };
+      s.phase = { type: 'settle', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: ph.bid, bidder: ph.bidder, banned: ph.banned || [] };
       break;
     }
     case 'settle': { // مدير المزاد: يبيع أو يشتري بنفس السعر
@@ -223,10 +223,12 @@ export function reduce(state, action) {
     case 'pay': {
       if (ph.type !== 'pay' || by !== ph.buyer) fail('مش إنت اللي بتدفع');
       const payer = P(s, by);
-      if (action.cannot || (ph.mode === 'value' ? sum(payer.money) < ph.bid : payer.money.length < ph.bid)) {
+      const canPay = ph.mode === 'value' ? sum(payer.money) >= ph.bid : payer.money.length >= ph.bid;
+      if (action.cannot && canPay) fail('معاك اللي يكفي، لازم تدفع');
+      if (!canPay) {
         // معهوش: فلوسه تتكشف والمزاد يتعاد
         log(s, { t: 'bust', by, money: payer.money.map(m => m.v) });
-        s.phase = { type: 'auction', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: 0, bidder: null, calls: 0, banned: by === ph.auctioneer ? [] : [by] };
+        s.phase = { type: 'auction', card: ph.card, auctioneer: ph.auctioneer, mode: ph.mode, bid: 0, bidder: null, calls: 0, banned: by === ph.auctioneer ? ph.banned || [] : [...(ph.banned || []), by] };
         break;
       }
       const pick = action.money || [];
@@ -377,7 +379,9 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 class Oops extends Error {}
 const oops = (m: string): never => { throw new Oops(m); };
 type Player = { id: string; name: string };
-type Room = { code: string; host: string; status: string; options: Record<string, boolean>; players: Player[]; game_id: string | null };
+type Room = { code: string; host: string; status: string; options: Record<string, boolean>; players: Player[]; game_id: string | null; updated_at: string };
+// الجيم اللي مفيهوش ولا حركة المدة دي ينفع أي لاعب فيه يقفله
+const IDLE_MS = 3 * 60 * 1000;
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => LETTERS[b % LETTERS.length]).join('');
@@ -388,9 +392,27 @@ async function getRoom(code: string): Promise<Room> {
   const { data } = await db.from('rooms').select('*').eq('code', String(code).toUpperCase()).maybeSingle();
   return data ?? oops('الأوضة دي مش موجودة');
 }
+const stamp = (patch: Partial<Room>) => ({ ...patch, updated_at: new Date().toISOString() });
 async function saveRoom(code: string, patch: Partial<Room>) {
-  const { error } = await db.from('rooms').update({ ...patch, updated_at: new Date().toISOString() }).eq('code', code);
+  const { error } = await db.from('rooms').update(stamp(patch)).eq('code', code);
   if (error) throw error;
+}
+// بيحفظ بس لو محدش عدّل الأوضة من ساعة ما قريناها
+async function saveIfSame(room: Room, patch: Partial<Room>): Promise<Room | null> {
+  const { data, error } = await db.from('rooms').update(stamp(patch)).eq('code', room.code).eq('updated_at', room.updated_at).select('*');
+  if (error) throw error;
+  return data?.[0] ?? null;
+}
+// تعديل آمن: لو اتنين عدّلوا في نفس اللحظة (دخلوا مع بعض) اللي اتأخر يقرا من جديد ويعيد
+async function editRoom(code: string, change: (room: Room) => Partial<Room> | null): Promise<Room> {
+  for (let i = 0; i < 8; i++) {
+    const room = await getRoom(code);
+    const patch = change(room);
+    if (!patch) return room;
+    const saved = await saveIfSame(room, patch);
+    if (saved) return saved;
+  }
+  return oops('الأوضة زحمة، جرّب تاني');
 }
 // قراءة الجيم: الأعمدة اللي الحركة محتاجاها بس
 const readGame = (gameId: string) =>
@@ -413,20 +435,32 @@ const ops: Record<string, (me: Player, body: any, early?: any) => Promise<unknow
   },
 
   async joinRoom(me, { code }) {
-    const room = await getRoom(code);
-    if (room.players.some(p => p.id === me.id)) return room;
-    if (room.status !== 'lobby') oops('الجيم بدأ من غيرك');
-    if (room.players.length >= 6) oops('الأوضة مليانة (6 لاعبين)');
-    await saveRoom(room.code, { players: [...room.players, me] });
-    return getRoom(room.code);
+    return editRoom(code, room => {
+      if (room.players.some(p => p.id === me.id)) return null;
+      if (room.status === 'playing') oops('الجيم بدأ من غيرك');
+      if (room.players.length >= 6) oops('الأوضة مليانة (6 لاعبين)');
+      return { players: [...room.players, me], ...(room.players.length ? {} : { host: me.id }) };
+    });
   },
 
   async leaveRoom(me, { code }) {
-    const room = await getRoom(code);
-    if (room.status === 'playing') oops('مينفعش تخرج والجيم شغال');
-    const players = room.players.filter(p => p.id !== me.id);
-    if (!players.length) { await db.from('rooms').delete().eq('code', room.code); return {}; }
-    await saveRoom(room.code, { players, host: room.host === me.id ? players[0].id : room.host });
+    const room = await editRoom(code, room => {
+      if (room.status === 'playing') oops('مينفعش تخرج والجيم شغال');
+      const players = room.players.filter(p => p.id !== me.id);
+      return { players, host: room.host === me.id ? players[0]?.id ?? me.id : room.host };
+    });
+    if (!room.players.length) await db.from('rooms').delete().eq('code', room.code).eq('updated_at', room.updated_at);
+    return {};
+  },
+
+  // صاحب الأوضة يشيل لاعب مش موجود قبل ما يبدأ
+  async kick(me, { code, playerId }) {
+    await editRoom(code, room => {
+      if (room.host !== me.id) oops('صاحب الأوضة بس');
+      if (room.status === 'playing') oops('الجيم شغال');
+      if (playerId === me.id) oops('مينفعش تشيل نفسك');
+      return { players: room.players.filter(p => p.id !== playerId) };
+    });
     return {};
   },
 
@@ -444,13 +478,16 @@ const ops: Record<string, (me: Player, body: any, early?: any) => Promise<unknow
     if (room.status === 'playing') oops('الجيم شغال فعلًا');
     if (room.players.length < 3) oops('محتاجين 3 لاعبين على الأقل');
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    const state = newGame({ players: room.players, options: room.options, seed });
+    const state = { ...newGame({ players: room.players, options: room.options, seed }), at: Date.now() };
     const { data: game, error } = await db.from('games').insert({
       room_code: room.code, player_ids: room.players.map(p => p.id), players: room.players, options: state.options, state, seq: state.seq,
     }).select('id').single();
     if (error) throw error;
     await writeViews(game.id, state);
-    await saveRoom(room.code, { status: 'playing', game_id: game.id });
+    if (!(await saveIfSame(room, { status: 'playing', game_id: game.id }))) {
+      await db.from('games').delete().eq('id', game.id);
+      oops('حد دخل أو خرج دلوقتي، دوس ابدأ تاني');
+    }
     return { gameId: game.id };
   },
 
@@ -459,11 +496,13 @@ const ops: Record<string, (me: Player, body: any, early?: any) => Promise<unknow
       const { data: g } = await (attempt === 0 && early ? early : readGame(gameId));
       if (!g) oops('الجيم مش موجود');
       if (!g.player_ids.includes(me.id)) oops('إنت مش في الجيم ده');
-      if (g.ended_at) oops('الجيم خلص');
+      if (g.ended_at || g.state.aborted) oops('الجيم خلص');
       let next;
       try { next = reduce(g.state, { ...action, by: me.id }); } catch (e) { oops((e as Error).message); }
+      next.at = Date.now(); // وقت آخر حركة
       const over = next.phase.type === 'over';
-      const patch: Record<string, unknown> = { state: next, seq: next.seq };
+      // لما الجيم يخلص بنحفظ النتيجة بس، من غير سجل الحركات
+      const patch: Record<string, unknown> = { state: over ? { ...next, log: [] } : next, seq: next.seq };
       if (over) Object.assign(patch, { ended_at: new Date().toISOString(), winner_ids: next.winnerIds, scores: next.phase.scores });
       const { data: saved } = await db.from('games').update(patch).eq('id', gameId).eq('seq', g.seq).select('id');
       if (!saved?.length) continue; // حد تاني لعب في نفس اللحظة: نعيد على الحالة الجديدة
@@ -471,6 +510,22 @@ const ops: Record<string, (me: Player, body: any, early?: any) => Promise<unknow
       return { seq: next.seq, view: viewFor(next, me.id) };
     }
     oops('الترابيزة زحمة، جرّب تاني');
+  },
+
+  // لاعب مشي والجيم واقف: نقفله من غير كسبان ونرجّع الأوضة للانتظار
+  async end(me, { gameId }) {
+    const { data: g } = await db.from('games').select('state,seq,player_ids,ended_at,room_code,started_at').eq('id', gameId).maybeSingle();
+    if (!g) oops('الجيم مش موجود');
+    if (!g.player_ids.includes(me.id)) oops('إنت مش في الجيم ده');
+    if (g.ended_at || g.state.aborted) oops('الجيم خلص');
+    if (Date.now() - (g.state.at ?? Date.parse(g.started_at)) < IDLE_MS) oops('ينفع تقفل الجيم بعد 3 دقايق من غير أي حركة');
+    // من غير ended_at: مش بيتحسب في سجل حد
+    const state = { ...g.state, aborted: true, seq: g.seq + 1, log: [] };
+    const { data: saved } = await db.from('games').update({ state, seq: state.seq }).eq('id', gameId).eq('seq', g.seq).select('id');
+    if (!saved?.length) oops('حد لعب دلوقتي، الجيم لسه شغال');
+    // اللي قفل الجيم يبقى صاحب الأوضة، عشان يقدر يشيل اللي مشي ويبدأ من جديد
+    await editRoom(g.room_code, room => (room.game_id === gameId ? { status: 'lobby', game_id: null, host: me.id } : null));
+    return {};
   },
 };
 

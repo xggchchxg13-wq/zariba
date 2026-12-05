@@ -114,7 +114,7 @@ app.addEventListener('click', e => {
     case 'cannot': return act({ type: 'pay', cannot: true });
     case 'ratPass': if (ids.length !== 1) return toast('اختار ورقة واحدة بس'); return act({ type: 'ratPass', money: ids[0] });
     case 'ratTake': return act({ type: 'ratTake' });
-    case 'trade': if (!ids.length) return toast('اختار ورقة واحدة على الأقل'); return act({ type: 'trade', ...draft, money: ids });
+    case 'trade': if (!ids.length && !d.empty) return toast('اختار ورقة واحدة على الأقل'); return act({ type: 'trade', ...draft, money: ids });
     case 'accept': return act({ type: 'tradeAccept' });
     case 'counter': if (!ids.length) return toast('اختار ورق التحدي من تحت'); return act({ type: 'tradeCounter', money: ids });
   }

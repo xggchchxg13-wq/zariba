@@ -1,0 +1,18 @@
+{
+  "name": "زريبه",
+  "short_name": "زريبه",
+  "description": "لعبة المزاد والمقايضة مع صحابك",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#6e3b1a",
+  "theme_color": "#4a2812",
+  "icons": [
+    { "src": "art/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "art/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "art/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

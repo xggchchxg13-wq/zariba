@@ -1,11 +1,19 @@
 // زريبه أونلاين: الدخول، الأوض، الترابيزة، والسجل.
 import { sb, signIn, signUp, signOut, call, warm } from './net.js';
-import { tableHTML, tableClick, bindBidInput, bindDrag, splash, logText, esc } from './table.js';
+import { tableHTML, tableClick, bindBidInput, bindDrag, splash, actorOf, esc } from './table.js';
+import { openHelp } from './help.js';
+import { turnAlert, soundOn, toggleSound } from './alerts.js';
+import { canInstall, install, onInstallChange } from './install.js';
 import { NAME, DEFAULT_OPTIONS } from './engine.js';
 
 const app = document.getElementById('app');
 const ui = { picked: new Set(), draft: null };
-const S = { user: null, name: '', route: 'home', authMode: 'in', room: null, view: null, games: null, detail: null, busy: false, err: '', avatars: {}, picking: false };
+const S = { user: null, name: '', route: 'home', authMode: 'in', room: null, view: null, games: null, stats: null, live: [], detail: null, busy: false, err: '', avatars: {}, picking: false, online: null, viewAt: 0, leaving: false };
+// نفس المدة اللي السيرفر بيسمح بعدها نقفل جيم واقف
+const IDLE_MS = 3 * 60 * 1000;
+const isOnline = id => !S.online || id === S.user.id || S.online.includes(id);
+const nameList = players => players.map(p => p.name).join(' و ');
+const stalled = () => S.room?.status === 'playing' && S.view && S.view.phase.type !== 'over' && Date.now() - S.viewAt > IDLE_MS;
 let roomChannel = null, viewChannel = null;
 
 function toast(msg) {
@@ -44,13 +52,8 @@ function loginHTML() {
     </div>
     <p class="err" role="alert">${esc(S.err)}</p>
     <button class="btn">${S.authMode === 'up' ? 'اعمل الحساب وادخل' : 'ادخل'}</button>
+    <button type="button" class="btn q" data-help>إزاي تلعب؟</button>
   </form>`;
-}
-
-function stats(games) {
-  const done = games.filter(g => g.ended_at);
-  const wins = done.filter(g => g.winner_ids?.includes(S.user.id)).length;
-  return { played: done.length, wins, rate: done.length ? Math.round((wins / done.length) * 100) : 0 };
 }
 
 function accountHTML() {
@@ -68,32 +71,34 @@ function accountHTML() {
 
 function homeHTML() {
   const g = S.games;
-  const st = g ? stats(g) : null;
+  const st = S.stats && { ...S.stats, rate: S.stats.played ? Math.round((S.stats.wins / S.stats.played) * 100) : 0 };
   return `<header class="bar">${accountHTML()}</header>
   <main class="lobby-home">
     <h1 class="hero"><span class="wordmark">زريبه</span><span class="tag">يلا نزرب!</span></h1>
     <section class="play" aria-label="العب">
+      ${S.live.map(r => `<button class="btn r big" data-resume="${r.code}">ارجع للجيم<small>أوضة ${esc(r.code)} مع ${esc(nameList(r.players.filter(p => p.id !== S.user.id)))}</small></button>`).join('')}
       <button class="btn big" data-go="create">اعمل أوضة جديدة</button>
       <div class="or"><span>أو ادخل أوضة صاحبك</span></div>
       <form class="join" id="join"><input name="code" class="code-in" maxlength="5" placeholder="الكود" aria-label="كود الأوضة" autocapitalize="characters" autocomplete="off"><button class="btn g">ادخل</button></form>
       <p class="err" role="alert">${esc(S.err)}</p>
+      <div class="row"><button class="btn q" data-help>إزاي تلعب؟</button>${canInstall() ? '<button class="btn g" data-install>نزّل اللعبة على جهازك</button>' : ''}</div>
     </section>
     <section class="record" aria-label="سجلك">
       ${!g ? '<p class="muted">بيحمّل سجلك…</p>' : `
       <div class="stats"><div><b>${st.played}</b><span>جيم</span></div><div><b>${st.wins}</b><span>مكسب</span></div><div><b>${st.rate}%</b><span>نسبة المكسب</span></div></div>
-      ${g.length ? `<h2>آخر جيمات</h2><ol class="games">${g.slice(0, 8).map(x => { const won = x.winner_ids.includes(S.user.id); return `<li><button data-game="${x.id}" class="${won ? 'won' : ''}"><span class="faces">${x.players.slice(0, 6).map(p => faceHTML(p.id, p.name)).join('')}</span><span class="who-played">${x.players.map(p => esc(p.name)).join('، ')}</span><small>${won ? 'كسبت' : 'خسرت'}، ${new Date(x.ended_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}</small></button></li>`; }).join('')}</ol>` : '<p class="muted">لسه ما لعبتش. اعمل أوضة وابعت الكود لصحابك.</p>'}`}
+      ${g.length ? `<h2>آخر جيمات</h2><ol class="games">${g.map(x => { const won = x.winner_ids.includes(S.user.id); return `<li><button data-game="${x.id}" class="${won ? 'won' : ''}"><span class="faces">${x.players.slice(0, 6).map(p => faceHTML(p.id, p.name)).join('')}</span><span class="who-played">${x.players.map(p => esc(p.name)).join('، ')}</span><small>${won ? 'كسبت' : 'خسرت'}، ${new Date(x.ended_at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' })}</small></button></li>`; }).join('')}</ol>` : '<p class="muted">لسه ما لعبتش. اعمل أوضة وابعت الكود لصحابك.</p>'}`}
     </section>
   </main>`;
 }
 
 function lobbyHTML() {
   const r = S.room, host = r.host === S.user.id;
-  return `<header class="top"><span class="mark">زريبه</span><div class="seats"><button class="chip" data-go="leave">اخرج من الأوضة</button></div></header>
+  return `<header class="top"><span class="mark">زريبه</span><div class="seats"><button class="chip" data-help>إزاي تلعب؟</button><button class="chip" data-go="leave">اخرج من الأوضة</button></div></header>
   <main class="home"><section class="setup">
     <p>كود الأوضة</p>
     <div class="code">${esc(r.code)}</div>
     <button class="btn q" data-go="copy">انسخ لينك الدعوة</button>
-    <ol class="lobby">${r.players.map(p => `<li>${faceHTML(p.id, p.name)}${esc(p.name)}${p.id === r.host ? '<small>صاحب الأوضة</small>' : ''}</li>`).join('')}</ol>
+    <ol class="lobby">${r.players.map(p => `<li class="${isOnline(p.id) ? '' : 'away'}">${faceHTML(p.id, p.name)}${esc(p.name)}<i class="dot" title="${isOnline(p.id) ? 'متصل' : 'مش متصل'}"></i><small>${[p.id === r.host ? 'صاحب الأوضة' : '', isOnline(p.id) ? '' : 'مش متصل'].filter(Boolean).join('، ')}</small>${host && p.id !== S.user.id ? `<button class="chip" data-kick="${p.id}" aria-label="شيل ${esc(p.name)}">شيل</button>` : ''}</li>`).join('')}</ol>
     <p>${r.players.length} من 6 لاعبين${r.players.length < 3 ? '، محتاجين 3 على الأقل' : ''}</p>
     ${host ? `<button class="btn" data-go="start">ابدأ الجيم</button>` : '<p>مستنيين صاحب الأوضة يبدأ.</p>'}
     <p class="err" role="alert">${esc(S.err)}</p>
@@ -102,9 +107,10 @@ function lobbyHTML() {
 
 function gameHTML() {
   const r = S.room, v = S.view;
-  v.overActions = `<div class="row">${r.host === S.user.id ? '<button class="btn" data-go="again">جيم تاني بنفس الناس</button>' : '<p>صاحب الأوضة يقدر يبدأ جيم تاني.</p>'}<button class="btn q" data-go="home">الرئيسية</button></div>`;
+  v.overActions = `<p>في الأوضة دلوقتي: ${esc(nameList(r.players))}</p><div class="row">${r.host === S.user.id ? '<button class="btn" data-go="again">جيم تاني بنفس الناس</button>' : '<p>صاحب الأوضة يقدر يبدأ جيم تاني.</p>'}<button class="btn q" data-go="home">الرئيسية</button></div>`;
   ui.face = faceHTML;
-  return tableHTML(v, S.user.id, ui, `<span>أوضة ${esc(r.code)}</span><button class="chip" data-go="home">الرئيسية</button>`);
+  ui.online = isOnline;
+  return tableHTML(v, S.user.id, ui, `<span>أوضة ${esc(r.code)}</span>${stalled() ? '<button class="chip warn" data-go="end">الجيم واقف؟ اقفله</button>' : ''}<button class="chip" data-help aria-label="إزاي تلعب">؟</button><button class="chip" data-sound aria-pressed="${soundOn()}" aria-label="صوت التنبيه">${soundOn() ? '🔔' : '🔕'}</button><button class="chip" data-go="home">الرئيسية</button>`);
 }
 
 function detailHTML() {
@@ -113,28 +119,18 @@ function detailHTML() {
   const sorted = g.scores.slice().sort((a, b) => b.total - a.total);
   return `<header class="top"><span class="mark">زريبه</span><div class="seats"><button class="chip" data-go="home">رجوع</button></div></header>
   <main class="home"><section class="setup">
-    <h2 class="logo small">${g.winner_ids.map(nameOf).join(' و ')} كسب</h2>
+    <h2 class="logo small">${g.winner_ids.map(nameOf).join(' و ')} كسب${g.winner_ids.length > 1 ? 'وا' : ''}</h2>
     <p>${new Date(g.started_at).toLocaleString('ar-EG')}</p>
     <ol class="scores">${sorted.map(s => `<li class="${g.winner_ids.includes(s.id) ? 'win' : ''}"><span>${nameOf(s.id)}<br><small>${s.sets.map(a => NAME[a]).join('، ') || 'مفيش طقم كامل'}${s.ratPenalty ? `، الفيران شالت ${NAME[s.ratPenalty]}` : ''}</small></span><b>${s.total}</b></li>`).join('')}</ol>
-  </section>
-  <section class="setup"><h2 class="logo small">كل الحركات</h2>
-    <ol class="fulllog">${g.state.log.map(e => `<li>${logText(e, nameOf)}${detailNumbers(e)}</li>`).join('')}</ol>
   </section></main>`;
-}
-// بعد الجيم كل الأسرار تتكشف
-function detailNumbers(e) {
-  if (e.t === 'tradeReveal') return ` <small>(${e.a} ضد ${e.b})</small>`;
-  if (e.t === 'tradeAccept') return ` <small>(العرض كان ${e.amount})</small>`;
-  if (e.t === 'sold' && e.paid) return ` <small>(دفع ${e.paid.join(' + ')})</small>`;
-  if (e.t === 'ratTake') return ` <small>(${e.pot})</small>`;
-  return '';
 }
 
 function render() {
   const keepFocus = document.activeElement?.name;
   if (!S.user) app.innerHTML = loginHTML();
   else if (S.route === 'detail' && S.detail) app.innerHTML = detailHTML();
-  else if (S.room && S.room.status === 'lobby') app.innerHTML = lobbyHTML();
+  // أوضة خلص جيمها وإنت لسه داخلها جديد: تستنى في الانتظار الجيم الجاي
+  else if (S.room && (S.room.status === 'lobby' || (S.room.status === 'done' && !S.view))) app.innerHTML = lobbyHTML();
   else if (S.room && S.view) app.innerHTML = gameHTML();
   else app.innerHTML = homeHTML();
   const stageCard = app.querySelector('.card.stage');
@@ -149,6 +145,8 @@ function render() {
   const seated = app.querySelector('main.table') ? S.view?.gameId : null;
   if (seated && seated !== render.seated) splash();
   render.seated = seated;
+  turnAlert(!!seated && S.view.phase.type !== 'over' && actorOf(S.view) === S.user.id);
+  render.idle = !!stalled();
   if (keepFocus) app.querySelector(`[name="${keepFocus}"]`)?.focus();
 }
 
@@ -160,8 +158,20 @@ async function loadAvatars(ids) {
   for (const p of data || []) S.avatars[p.id] = p.avatar;
 }
 async function loadGames() {
-  const { data } = await sb.from('games').select('id,players,started_at,ended_at,winner_ids').contains('player_ids', [S.user.id]).not('ended_at', 'is', null).order('ended_at', { ascending: false }).limit(50);
-  S.games = data || [];
+  const me = S.user.id;
+  const finished = (cols, opts) => sb.from('games').select(cols, opts).contains('player_ids', [me]).not('ended_at', 'is', null);
+  const count = () => finished('id', { count: 'exact', head: true });
+  const [list, played, wins, live] = await Promise.all([
+    finished('id,players,ended_at,winner_ids').order('ended_at', { ascending: false }).limit(8),
+    count(),
+    count().contains('winner_ids', [me]),
+    // جيمات لسه شغالة وإنت فيها، عشان تقدر ترجعلها
+    sb.from('rooms').select('code,players').eq('status', 'playing').contains('players', JSON.stringify([{ id: me }])).order('updated_at', { ascending: false }).limit(3),
+  ]);
+  if (S.user?.id !== me) return;
+  S.games = list.data || [];
+  S.stats = { played: played.count || 0, wins: wins.count || 0 };
+  S.live = live.data || [];
   // الصور اللي عندنا خلاص مش بنطلبها تاني
   await loadAvatars([...new Set(S.games.flatMap(x => x.players.map(p => p.id)))].filter(id => !(id in S.avatars)));
   render();
@@ -178,6 +188,7 @@ function applyView(view, gameId) {
   if (!view || gameId !== S.room?.game_id) return false;
   if (S.view?.gameId === gameId && view.seq <= S.view.seq) return false;
   S.view = { ...view, gameId };
+  S.viewAt = Math.min(Date.now(), view.at || Date.now());
   keepPicks(S.view);
   return true;
 }
@@ -186,6 +197,11 @@ async function loadView(gameId) {
   return applyView(data?.view, gameId);
 }
 async function applyRoom(room) {
+  if (!S.leaving && S.room?.code === room.code && !room.players.some(p => p.id === S.user.id)) {
+    leaveRoomLocal(); toast('صاحب الأوضة شالك من الأوضة'); loadGames(); return render();
+  }
+  // الجيم اتقفل من غير ما يخلص: نرجع للانتظار
+  if (room.status === 'lobby' && S.view) { S.view = null; ui.picked.clear(); ui.draft = null; toast('الجيم اتقفل، رجعتوا للأوضة'); }
   const changed = JSON.stringify(room) !== JSON.stringify(S.room);
   const finished = room.status === 'done' && S.room?.status !== 'done';
   S.room = room;
@@ -201,7 +217,8 @@ async function sync() {
   syncing = true;
   try {
     const code = S.room.code, gameId = S.room.game_id;
-    if (S.room.status === 'playing' && S.view) {
+    // كل شوية بنسأل على الأوضة كمان، لو الجيم اتقفل والتحديث اللحظي ما وصلش
+    if (S.room.status === 'playing' && S.view && ++sync.n % 4) {
       const { data } = await sb.from('game_views').select('seq').eq('game_id', gameId).eq('user_id', S.user.id).maybeSingle();
       if (data && data.seq > S.view.seq && !S.sending && (await loadView(gameId))) render();
     } else {
@@ -210,7 +227,10 @@ async function sync() {
     }
   } catch {} finally { syncing = false; }
 }
+sync.n = 0;
 setInterval(sync, 2500);
+// زرار "اقفل الجيم" يظهر لوحده لما الجيم يقف
+setInterval(() => { if (S.view && !document.hidden && !!stalled() !== render.idle) render(); }, 5000);
 setInterval(() => { if (S.room && !document.hidden) warm(); }, 45000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.room) { warm(); sync(); } });
 
@@ -218,7 +238,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 async function openRoom(code, known) {
   const room = known ?? (await sb.from('rooms').select('*').eq('code', code).maybeSingle()).data;
   if (!room) throw new Error('الأوضة دي مش موجودة');
-  S.room = room; S.view = null; setUrlRoom(room.code);
+  S.room = room; S.view = null; S.online = null; S.route = 'home'; S.detail = null; setUrlRoom(room.code);
   await Promise.all([loadAvatars(room.players.map(p => p.id)), room.game_id ? loadView(room.game_id) : null]);
   watchRoom(room.code); preload(); render();
 }
@@ -236,10 +256,18 @@ function preload() {
 }
 function watchRoom(code) {
   roomChannel && sb.removeChannel(roomChannel);
-  roomChannel = sb.channel('room-' + code)
+  const channel = sb.channel('room-' + code, { config: { presence: { key: S.user.id } } });
+  roomChannel = channel
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${code}` }, ({ eventType, new: room }) => {
       if (eventType !== 'DELETE' && S.room?.code === code) applyRoom(room);
-    }).subscribe();
+    })
+    // مين فاتح الأوضة دلوقتي
+    .on('presence', { event: 'sync' }, () => {
+      if (roomChannel !== channel) return;
+      const online = Object.keys(channel.presenceState()).sort();
+      if (online.join() !== S.online?.join()) { S.online = online; render(); }
+    });
+  channel.subscribe(status => { if (status === 'SUBSCRIBED') channel.track({}); });
 }
 function watchViews() {
   viewChannel && sb.removeChannel(viewChannel);
@@ -250,12 +278,18 @@ function watchViews() {
 }
 function leaveRoomLocal() {
   roomChannel && sb.removeChannel(roomChannel); roomChannel = null;
-  S.room = null; S.view = null; setUrlRoom(null);
+  S.room = null; S.view = null; S.online = null; setUrlRoom(null);
+}
+// خروج حقيقي من أوضة مفيهاش جيم شغال، عشان "جيم تاني" ما يحسبكش وإنت مشيت
+async function leaveRoom() {
+  const { code, status } = S.room ?? {};
+  leaveRoomLocal();
+  if (code && status !== 'playing') await call('leaveRoom', { code }).catch(() => {});
 }
 
 async function onSession(session) {
   S.user = session?.user ?? null;
-  if (!S.user) { S.room = null; S.view = null; return render(); }
+  if (!S.user) { leaveRoomLocal(); S.games = S.stats = null; S.live = []; S.route = 'home'; return render(); }
   const { data } = await sb.from('profiles').select('name,avatar').eq('id', S.user.id).maybeSingle();
   S.name = data?.name ?? '';
   if (data) S.avatars[S.user.id] = data.avatar;
@@ -264,6 +298,11 @@ async function onSession(session) {
   const code = roomFromUrl();
   if (code) { try { await enterRoom(code); } catch (e) { S.err = e.message; setUrlRoom(null); } }
   render();
+}
+
+async function refreshRoom() {
+  const { data } = await sb.from('rooms').select('*').eq('code', S.room.code).single();
+  if (data) await applyRoom(data);
 }
 
 // ---------- الضغطات ----------
@@ -342,22 +381,38 @@ app.addEventListener('click', e => {
     if (error) throw new Error('مقدرتش أحفظ الصورة، جرّب تاني');
     S.avatars[S.user.id] = avatar; S.picking = false; render();
   });
+  if ('help' in b.dataset) return openHelp();
+  if ('sound' in b.dataset) { toggleSound(); return render(); }
+  if ('install' in b.dataset) return install(toast);
+  if (b.dataset.resume) return busy(async () => { S.err = ''; await openRoom(b.dataset.resume); }, b);
+  if (b.dataset.kick) return busy(async () => { await call('kick', { code: S.room.code, playerId: b.dataset.kick }); await refreshRoom(); }, b);
   if (b.dataset.auth) { S.authMode = b.dataset.auth; S.err = ''; return render(); }
   const go = b.dataset.go;
   if (b.dataset.game) return busy(async () => {
-    const { data } = await sb.from('games').select('*').eq('id', b.dataset.game).single();
+    const { data } = await sb.from('games').select('players,scores,winner_ids,started_at').eq('id', b.dataset.game).single();
     S.detail = data; S.route = 'detail'; render(); scrollTo(0, 0);
   });
   if (go) return busy(async () => {
     S.err = '';
     switch (go) {
       case 'pick': S.picking = !S.picking; break;
-      case 'logout': leaveRoomLocal(); await signOut(); break;
+      case 'logout': await leaveRoom(); await signOut(); break;
       case 'create': { const { code } = await call('createRoom', { options: DEFAULT_OPTIONS }); await openRoom(code); break; }
       case 'copy': await navigator.clipboard.writeText(shareLink(S.room.code)).then(() => toast('اللينك اتنسخ، ابعته لصحابك'), () => toast(shareLink(S.room.code))); break;
-      case 'leave': await call('leaveRoom', { code: S.room.code }); leaveRoomLocal(); break;
-      case 'start': case 'again': { await call('start', { code: S.room.code }); const { data } = await sb.from('rooms').select('*').eq('code', S.room.code).single(); await applyRoom(data); break; }
-      case 'home': S.route = 'home'; S.detail = null; if (S.room?.status !== 'playing') leaveRoomLocal(); else { leaveRoomLocal(); } loadGames(); break;
+      case 'leave': {
+        S.leaving = true;
+        try { await call('leaveRoom', { code: S.room.code }); leaveRoomLocal(); loadGames(); } finally { S.leaving = false; }
+        break;
+      }
+      case 'start': case 'again': {
+        const away = S.room.players.filter(p => !isOnline(p.id));
+        if (away.length && !confirm(`${nameList(away)} مش متصل دلوقتي. تبدأ برضه؟`)) break;
+        await call('start', { code: S.room.code }); await refreshRoom(); break;
+      }
+      case 'end':
+        if (!confirm('تقفل الجيم ده؟ مش هيتحسب لحد، وهترجعوا للأوضة.')) break;
+        await call('end', { gameId: S.view.gameId }); await refreshRoom(); break;
+      case 'home': S.route = 'home'; S.detail = null; await leaveRoom(); loadGames(); break;
     }
     render();
   }, go === 'pick' ? null : b);
@@ -369,6 +424,7 @@ app.addEventListener('click', e => {
 
 bindBidInput(app, ui);
 bindDrag(app, () => ui.picked, render);
+onInstallChange(() => { if (!S.room) render(); });
 render();
 sb.auth.getSession().then(({ data }) => onSession(data.session));
 sb.auth.onAuthStateChange((evt, session) => { if (evt === 'SIGNED_IN' && !S.user || evt === 'SIGNED_OUT') onSession(session); });
