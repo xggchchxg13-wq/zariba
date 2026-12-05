@@ -6,7 +6,7 @@ const sum = a => a.reduce((t, m) => t + m.v, 0);
 // ---------- عناصر ----------
 const art = c => c.kind === 'pedigree' ? `art/ped-${c.animal}.webp` : `art/${c.animal}.webp`;
 export function cardHTML(c, cls = '') {
-  const v = c.kind === 'rat' ? '' : `<b>${VALUE[c.animal]}</b>`;
+  const v = c.kind === 'animal' ? `<b>${VALUE[c.animal]}</b>` : '';
   const medal = c.kind === 'pedigree' ? '<img class="medal" src="art/medal.svg" alt="">' : '';
   const label = c.kind === 'pedigree' ? `سلالة ${NAME[c.animal]}` : NAME[c.animal];
   return `<div class="card ${cls}" role="img" aria-label="${label}"><img src="${art(c)}" alt="">${v}${medal}</div>`;
@@ -22,8 +22,9 @@ function herdHTML(p) {
   return list.map(({ c, n }) => {
     const ped = c.kind === 'pedigree';
     const label = `${ped ? 'سلالة ' : ''}${NAME[c.animal]}${n > 1 ? `، ${n}` : ''}`;
+    const corner = ped ? '<img class="seal" src="art/medal.svg" alt="">' : VALUE[c.animal] ? `<b aria-hidden="true">${VALUE[c.animal]}</b>` : '';
     const pile = Array.from({ length: n }, (_, i) => `<img src="${art(c)}" alt="${i === n - 1 ? label : ''}" style="--i:${n - 1 - i}">`).join('');
-    return `<span class="stack ${ped ? 'ped' : ''} ${!ped && n === 4 ? 'full' : ''}" title="${label}">${pile}${VALUE[c.animal] ? `<b aria-hidden="true">${VALUE[c.animal]}</b>` : ''}${n > 1 ? `<i aria-hidden="true">×${n}</i>` : ''}</span>`;
+    return `<span class="stack ${ped ? 'ped' : ''} ${!ped && n === 4 ? 'full' : ''}" title="${label}">${pile}${corner}${n > 1 ? `<i aria-hidden="true">×${n}</i>` : ''}</span>`;
   }).join('');
 }
 const faceOf = (ui, p) => ui.face ? ui.face(p.id, p.name) : `<span class="face">${esc(p.name[0])}</span>`;
@@ -40,11 +41,10 @@ function penHTML(p, v, me, ui, seat) {
   const turn = p.id === actorOf(v);
   const lead = v.phase.bidder === p.id;
   const away = ui.online?.(p.id) === false;
-  const notes = p.moneyCount ?? p.money?.length;
   const status = away ? 'مش متصل' : lead ? 'أعلى مزايد' : `${p.herd.length} حيوان`;
   return `<li class="pen ${turn ? 'turn' : ''} ${lead ? 'lead' : ''} ${p.id === me ? 'me' : ''} ${away ? 'away' : ''}" style="--c:var(--seat${seat + 1})" ${turn ? 'aria-current="true"' : ''}>
     ${turn ? `<span class="flag">${p.id === me ? 'دورك' : 'الدور عليه'}</span>` : ''}
-    <div class="who">${faceOf(ui, p)}<span><b>${esc(p.name)}</b><small>${status}</small><em class="wad" title="عدد ورق الفلوس اللي معاه">${notes} ورق فلوس</em></span></div>
+    <div class="who">${faceOf(ui, p)}<span><b>${esc(p.name)}</b><small>${status}</small></span></div>
     <div class="herd" aria-label="حيوانات ${esc(p.name)}">${herdHTML(p)}</div>
   </li>`;
 }
@@ -54,19 +54,15 @@ function newsHTML(v, nameOf) {
   const e = [...v.log].reverse().find(x => !quiet.includes(x.t));
   return e ? `<p class="news" role="status">${logText(e, nameOf)}</p>` : '';
 }
-// المزايدات على الكارت الحالي (من آخر مرة اتقلب أو اتعاد)
-function bidsFeed(v, ui) {
-  let from = 0;
-  v.log.forEach((e, i) => { if (e.t === 'reveal' || e.t === 'bust') from = i; });
-  const bids = v.log.slice(from).filter(e => e.t === 'bid');
-  if (!bids.length) return '<p class="feed-empty">لسه محدش زايد</p>';
-  const people = new Set(bids.map(b => b.by)).size;
-  return `<div class="feed"><p>عدد المزايدات: ${bids.length}، واللي زايدوا: ${people}</p><ol>${bids.slice(-4).reverse().map(b => {
-    const p = v.players.find(x => x.id === b.by);
-    return `<li>${faceOf(ui, p)}<span>${esc(p.name)}</span><b>${b.amount}${b.mode === 'count' ? ' ورقة' : ''}</b></li>`;
-  }).join('')}</ol></div>`;
+// زريبتي: حيواناتي على صينية فوق خشب الفلوس، وعددهم على الجنب
+function trayHTML(p, v, me) {
+  const turn = actorOf(v) === me;
+  const lead = v.phase.bidder === me;
+  return `<section class="mine ${turn ? 'turn' : ''} ${lead ? 'lead' : ''}" aria-label="زريبتك" ${turn ? 'aria-current="true"' : ''}>
+    <div class="mine-tag">${turn ? '<span class="mine-flag">دورك</span>' : ''}<b>زريبتك</b><small>${lead ? 'إنت أعلى مزايد' : `${p.herd.length} حيوان`}</small></div>
+    <div class="herd tray">${herdHTML(p)}</div>
+  </section>`;
 }
-
 
 export function tableHTML(v, me, ui, extra = '') {
   const { picked, draft } = ui;
@@ -74,20 +70,23 @@ export function tableHTML(v, me, ui, extra = '') {
   const nameOf = id => esc(v.players.find(p => p.id === id)?.name ?? '');
   const stageHTML = v => stage(v, me, ui, nameOf);
   const mine = v.players.find(p => p.id === me);
+  const over = v.phase.type === 'over';
+  // وإنت بتلعب فوق الخصوم بس، وحيواناتك تحت. في النتيجة الكل يظهر
+  const pens = v.players.map((p, i) => ({ p, i })).filter(x => over || x.p.id !== me);
   return `
   <header class="top">
     <span class="mark">زريبه</span>
     <div class="seats">${extra}</div>
   </header>
   <main class="table">
-    <ul class="pens" data-n="${v.players.length}" style="--n:${v.players.length}">${v.players.map((p, i) => penHTML(p, v, me, ui, i)).join('')}</ul>
-    <section class="stage-area" aria-label="الترابيزة">${v.phase.type === 'over' ? '' : `<p class="deck-left">${v.deckCount ? `باقي ${v.deckCount} كارت` : 'الكوتشينة خلصت، قايضوا'}</p>`}${newsHTML(v, nameOf)}${stageHTML(v)}</section>
+    <ul class="pens" data-n="${pens.length}" style="--n:${pens.length}">${pens.map(x => penHTML(x.p, v, me, ui, x.i)).join('')}</ul>
+    <section class="stage-area" aria-label="الترابيزة">${newsHTML(v, nameOf)}${stageHTML(v)}</section>
   </main>
-  ${v.phase.type === 'over' ? '' : `<footer class="dock"><div class="dockin">
+  ${over ? '' : `<footer class="dock">${trayHTML(mine, v, me)}<div class="wood"><div class="dockin">
     <div class="hand" aria-label="فلوسك">${mine.money.filter(m => !(slotOpen(v, me, ui) && picked.has(m.id))).sort((a, b) => a.v - b.v).map(m => moneyHTML(m, picked.has(m.id))).join('') || '<span class="purse">مفيش ورق في إيدك</span>'}</div>
     <div class="purse">معاك ${sum(mine.money)}<small>${picked.size ? `مختار ${picked.size} ورقة بـ ${sum(mine.money.filter(m => picked.has(m.id)))}` : v.phase.type === 'auction' ? 'اختار ورق وزايد بمجموعه' : slotOpen(v, me, ui) ? 'اسحب ورقك للخانة، أو دوس عليه' : 'دوس على الورق عشان تختاره'}</small></div>
     ${pickedBid(v, me, ui)}
-  </div></footer>`}${revealHTML(v, me, ui)}`;
+  </div></div></footer>`}${revealHTML(v, me, ui)}`;
 }
 
 function bidControls(v, me, ui, count) {
@@ -217,19 +216,21 @@ function stage(v, me, ui, nameOf) {
       <p>مدير المزاد: ${nameOf(ph.auctioneer)}</p>
       <div class="now">
         <div class="eartag"><span>${count ? 'عدد الورق' : 'السعر'}</span><div class="price">${ph.bid}</div></div>
-        <div class="leader">${ph.bidder ? `${faceOf(ui, v.players.find(p => p.id === ph.bidder))}<b>${nameOf(ph.bidder)}</b>` : '<b>مين يفتح؟</b>'}</div>
+        <div class="leader">${ph.bidder ? `<small>آخر واحد زوّد</small>${faceOf(ui, v.players.find(p => p.id === ph.bidder))}<b>${nameOf(ph.bidder)}</b>` : '<b>مين يفتح؟</b>'}</div>
       </div>
       <div class="calls">${callNames.map((c, i) => `<span class="${i < ph.calls ? 'on' : ''}">${c}</span>`).join('')}</div>
-      ${controls}
-      ${bidsFeed(v, ui)}`);
+      ${controls}`);
   }
 
   if (ph.type === 'settle') {
-    const unit = ph.mode === 'count' ? ' ورقة' : '';
+    const count = ph.mode === 'count';
+    const unit = count ? ' ورقة' : '';
+    const wallet = ph.auctioneer === me ? v.players.find(p => p.id === me).money : [];
+    const canBuy = count ? wallet.length >= ph.bid : sum(wallet) >= ph.bid;
     return box(cardHTML(ph.card, 'stage'), ph.auctioneer === me
-      ? `<h2>اتباعت لـ${nameOf(ph.bidder)} بـ${ph.bid}${unit}</h2><p>تبيع وتاخد الفلوس، ولا تدفع إنت نفس السعر وتاخده؟</p>
-         <div class="row"><button class="btn" data-settle="0">بيع</button><button class="btn g" data-settle="1">هاخده أنا بـ${ph.bid}${unit}</button></div>`
-      : `<h2>${nameOf(ph.auctioneer)} بيقرر</h2><p>هيبيع لـ${nameOf(ph.bidder)} ولا هياخده بنفس السعر.</p>`);
+      ? `<h2>اتباعت لـ${nameOf(ph.bidder)} بـ${ph.bid}${unit}</h2><p>${canBuy ? 'تبيع وتاخد الفلوس، ولا تدفع إنت نفس السعر وتاخده؟' : 'معاكش اللي يكفي تاخده، بيعه وخد الفلوس.'}</p>
+         <div class="row"><button class="btn" data-settle="0">بيع</button>${canBuy ? `<button class="btn g" data-settle="1">هاخده أنا بـ${ph.bid}${unit}</button>` : ''}</div>`
+      : `<h2>${nameOf(ph.auctioneer)} بيقرر</h2><p>مستنيين قرار البيع لـ${nameOf(ph.bidder)}.</p>`);
   }
 
   if (ph.type === 'pay') {

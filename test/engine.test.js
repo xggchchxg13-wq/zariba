@@ -226,7 +226,11 @@ function randomMove(s, rand) {
       }
       return reduce(s, { type: 'call', by: ph.auctioneer });
     }
-    case 'settle': return reduce(s, { type: 'settle', by: ph.auctioneer, buyBack: rand() < 0.3 });
+    case 'settle': {
+      const a = P(ph.auctioneer);
+      const can = ph.mode === 'count' ? a.money.length >= ph.bid : total(a) >= ph.bid;
+      return reduce(s, { type: 'settle', by: ph.auctioneer, buyBack: can && rand() < 0.3 });
+    }
     case 'pay': {
       const p = P(ph.buyer);
       const sorted = p.money.slice().sort((a, b) => b.v - a.v);
@@ -336,4 +340,14 @@ test('إلغاء المقايضة قبل ما التاني يحط: الورق ي
   assert.equal(total(s.players[0]), 100);
   s = reduce(s, { type: 'reveal', by: 'a' });
   assert.equal(s.phase.type, 'auction');
+});
+
+test('مدير المزاد اللي معهوش السعر ما يقدرش ياخد الكارت، يبيع بس', () => {
+  let s = game([card('animal', 'cow'), card('animal', 'cat')], { rats: false, pedigree: false });
+  s = reduce(s, { type: 'reveal', by: 'a' });
+  s = reduce(s, { type: 'bid', by: 'b', amount: 110 });
+  for (let i = 0; i < 3; i++) s = reduce(s, { type: 'call', by: 'a' });
+  assert.throws(() => reduce(s, { type: 'settle', by: 'a', buyBack: true }), RuleError);
+  s = reduce(s, { type: 'settle', by: 'a', buyBack: false });
+  assert.equal(s.phase.type, 'pay');
 });

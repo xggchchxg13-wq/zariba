@@ -215,6 +215,8 @@ export function reduce(state, action) {
     }
     case 'settle': { // مدير المزاد: يبيع أو يشتري بنفس السعر
       if (ph.type !== 'settle' || by !== ph.auctioneer) fail('مدير المزاد بس');
+      const me = P(s, by);
+      if (action.buyBack && (ph.mode === 'value' ? sum(me.money) < ph.bid : me.money.length < ph.bid)) fail('معاكش اللي يكفي تاخده، بيعه');
       const buyer = action.buyBack ? ph.auctioneer : ph.bidder;
       const seller = action.buyBack ? ph.bidder : ph.auctioneer;
       s.phase = { ...ph, type: 'pay', buyer, seller };

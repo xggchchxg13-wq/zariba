@@ -100,14 +100,6 @@ main.table{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 14px;
 .calls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 .calls span{padding:2px 14px;border-radius:99px;border:2px solid var(--mist);color:var(--mist);font-weight:700;font-size:13px}
 .calls span.on{background:var(--crimson);border-color:var(--logo);color:var(--white)}
-.feed{display:grid;gap:6px;border-top:2px dashed var(--teal);padding-top:8px}
-.feed p{font-size:13px;font-weight:700}
-.feed ol{list-style:none;padding:0;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.feed li{display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border-radius:99px;padding:2px 10px 2px 2px;font-size:13px}
-.feed li:first-child{background:var(--logo)}
-.feed .face{width:24px;height:24px;font-size:13px;border-width:2px}
-.feed li b{font:400 18px var(--disp)}
-.feed-empty{font-size:13px}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;max-height:136px;overflow:auto;padding:2px;scrollbar-color:var(--logo) var(--night2)}
 .pick button{border-radius:12px;background:var(--paper);color:var(--ink);padding:4px 8px;display:flex;align-items:center;gap:8px;text-align:right;font-size:13px}
@@ -119,7 +111,8 @@ main.table{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:0 12px 14px;
 .card{position:relative;aspect-ratio:5/7;background:var(--white);padding:4.5%;border-radius:8%/5.7%;box-shadow:0 12px 22px var(--shade);container-type:inline-size;flex:none}
 .card>img{width:100%;height:100%;object-fit:cover;display:block;border-radius:6%/4.3%}
 .card b{position:absolute;top:0;left:0;background:var(--white);font:400 18cqw/1 var(--disp);direction:ltr;padding:3cqw 5cqw 4cqw;border-radius:8cqw 0 8cqw 0}
-.card>.medal{position:absolute;left:6%;bottom:3%;width:38%;height:auto;border-radius:0;object-fit:contain}
+.card>.medal{position:absolute;left:-3%;top:-3%;width:44%;height:auto;border-radius:0;object-fit:contain;filter:drop-shadow(0 2px 3px var(--shade))}
+.stack>img.seal{inset:auto;left:-5px;top:-6px;width:56%;height:auto;border:0;border-radius:0;box-shadow:none;transform:none;object-fit:contain;filter:drop-shadow(0 1px 2px var(--shade))}
 .stage{width:172px;rotate:-3deg;animation:drop .55s cubic-bezier(.2,1.4,.4,1)}
 @keyframes drop{from{transform:translateY(-30px) scale(1.08)}}
 .back{width:120px}
@@ -250,7 +243,6 @@ main.home .setup{width:100%;margin:0}
  .now{gap:14px}.eartag{min-width:84px;padding:25px 8px 7px}.eartag span{font-size:10px}.price{font-size:38px}
  .leader .face{width:40px;height:40px;font-size:20px}.leader b{font-size:11px;padding:0 8px}
  .calls{gap:3px}.calls span{font-size:10px;padding:0 6px;border-width:1.5px}
- .feed li{font-size:11px}
  .pick{grid-template-columns:repeat(2,minmax(0,1fr));max-height:120px}.pick img{width:22px;height:30px}
  .note{width:44px;margin-inline-start:-6px}
  .btn{font-size:16px;padding:4px 10px 9px}
@@ -267,13 +259,6 @@ main.home .setup{width:100%;margin:0}
 .panel{gap:6px}.panel h2{font-size:26px}
 .eartag{padding:26px 16px 6px;min-width:116px}.price{font-size:50px}
 .leader .face{width:52px;height:52px;font-size:24px}
-@media(min-width:1100px){
- .panel:has(.feed){grid-template-columns:minmax(0,1fr) 190px;column-gap:14px;align-items:center}
- .panel:has(.feed)>*{grid-column:1}
- .panel>.feed{grid-column:2;grid-row:1/span 6;border-top:0;border-inline-start:2px dashed var(--teal);padding:0;padding-inline-start:12px;align-self:stretch;align-content:center}
- .feed ol{flex-direction:column;align-items:stretch}
- .feed li b{margin-inline-start:auto}
-}
 @media(max-width:640px){
  .herd{padding:7px 2px 9px 5px;gap:11px 4px}
  .stack b{display:none}
@@ -284,14 +269,11 @@ main.home .setup{width:100%;margin:0}
  .leader .face{width:38px;height:38px;font-size:18px}
 }
 
-/* مين متصل، الكروت الباقية، وزرار الجيم الواقف */
-.wad{font-style:normal;font-weight:700;font-size:11px;line-height:1.3;color:var(--ink2)}
-.pen.turn .wad{color:var(--walnut)}
+/* مين متصل، وزرار الجيم الواقف */
 .pen.away{filter:grayscale(.85)}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--go);flex:none}
 .lobby li.away .dot{background:var(--danger)}
 .lobby li.away>.face{filter:grayscale(1)}
-.deck-left{justify-self:center;background:var(--ink);color:var(--paper);border-radius:99px;padding:1px 14px;font-weight:700;font-size:13px}
 .chip.warn{background:var(--danger);color:var(--white)}
 .btn.big small{display:block;font:700 14px var(--body)}
 .help{max-height:calc(100dvh - 32px);grid-template-rows:auto minmax(0,1fr) auto}
@@ -299,4 +281,4 @@ main.home .setup{width:100%;margin:0}
 .help-body h3{font:400 22px var(--disp);color:var(--brass)}
 .help-body .values{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .help-body .values li{background:var(--paper);color:var(--ink);border-radius:99px;padding:0 10px}
-@media(max-width:640px){.wad{font-size:9px}.deck-left{font-size:11px}.help h2{font-size:32px}.help .help-body{font-size:14px}.seats{flex-wrap:wrap}}
+@media(max-width:640px){.help h2{font-size:32px}.help .help-body{font-size:14px}.seats{flex-wrap:wrap}}
