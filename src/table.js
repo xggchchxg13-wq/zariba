@@ -181,10 +181,12 @@ function stage(v, me, ui, nameOf) {
       const mineP = v.players.find(p => p.id === me), other = v.players.find(p => p.id === draft.target);
       const n = countOf(mineP, draft.animal) === 2 && countOf(other, draft.animal) === 2 ? 2 : 1;
       const worth = sum(mineP.money.filter(m => picked.has(m.id)));
+      // اللي معاهوش ولا ورقة يبعت عرض فاضي، من غير كده دوره يقف بعد ما الكوتشينة تخلص
+      const broke = !mineP.money.length;
       return duel(v, ui, { slot: me, from: me, target: draft.target, animal: draft.animal, n, key: `draft-${v.log.length}-${draft.target}-${draft.animal}`,
         offer: picked.size, counter: 0, title: `هتقايض ${nameOf(draft.target)} على ${NAME[draft.animal]}`,
-        fromNote: picked.size ? `${picked.size} ورقة، قيمتهم ${worth} (إنت بس اللي شايف)` : 'اسحب ورقك من تحت للخانة', targetNote: 'مستني عرضك',
-        controls: `<div class="row"><button class="btn g" data-do="trade">ابعت العرض (${picked.size} ورقة)</button><button class="btn q" data-pair="${draft.target}|${draft.animal}">رجوع</button></div>` });
+        fromNote: broke ? 'معاكش ورق، ابعت العرض فاضي' : picked.size ? `${picked.size} ورقة، قيمتهم ${worth} (إنت بس اللي شايف)` : 'اسحب ورقك من تحت للخانة', targetNote: 'مستني عرضك',
+        controls: `<div class="row"><button class="btn g" data-do="trade" ${broke ? 'data-empty="1"' : ''}>ابعت العرض (${picked.size} ورقة)</button><button class="btn q" data-pair="${draft.target}|${draft.animal}">رجوع</button></div>` });
     }
     const list = `<div class="pick" aria-label="قايض على">${pairs.map(x =>
       `<button data-pair="${x.target}|${x.animal}"><img src="art/${x.animal}.webp" alt="">${NAME[x.animal]} مع ${nameOf(x.target)}</button>`).join('')}</div>`;
@@ -315,7 +317,7 @@ export function tableClick(b, ui, toast) {
     case 'cannot': return { type: 'pay', cannot: true };
     case 'ratPass': if (ids.length !== 1) { toast('اختار ورقة واحدة بس'); return 'ui'; } return { type: 'ratPass', money: ids[0] };
     case 'ratTake': return { type: 'ratTake' };
-    case 'trade': if (!ids.length) { toast('اختار ورقة واحدة على الأقل'); return 'ui'; } return { type: 'trade', ...ui.draft, money: ids };
+    case 'trade': if (!ids.length && !d.empty) { toast('اختار ورقة واحدة على الأقل'); return 'ui'; } return { type: 'trade', ...ui.draft, money: ids };
     case 'accept': return { type: 'tradeAccept' };
     case 'counter': if (!ids.length) { toast('اختار ورق التحدي من تحت'); return 'ui'; } return { type: 'tradeCounter', money: ids };
   }

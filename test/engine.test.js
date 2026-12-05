@@ -263,3 +263,13 @@ test('اللي بيتبعت للاعب فيه آخر السجل بس، من غي
   assert.equal(other.at(-1).t, 'bid');
   assert.equal(s.log[0].t, 'reveal'); // الحالة الأصلية ما اتلمستش
 });
+
+test('لاعب من غير ورق فلوس والكوتشينة خلصت: يقدر يبعت عرض فاضي والجيم يكمل', () => {
+  let s = game([]);
+  s.players[0].money = [];
+  for (const p of s.players.slice(0, 2)) p.herd.push(card('animal', 'cow'));
+  s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'cow', money: [] });
+  assert.equal(s.phase.type, 'trade');
+  s = reduce(s, { type: 'tradeAccept', by: 'b' });
+  assert.equal(s.players[0].herd.length, 2);
+});
