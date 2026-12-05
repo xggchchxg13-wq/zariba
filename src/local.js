@@ -37,7 +37,7 @@ function whoActs(s) {
     case 'settle': return ph.auctioneer;
     case 'pay': return ph.buyer;
     case 'rat': return ph.order[ph.pos % ph.order.length];
-    case 'trade': return ph.target;
+    case 'trade': return ph.actor || ph.target;
   }
   return null;
 }
@@ -116,7 +116,9 @@ app.addEventListener('click', e => {
     case 'ratTake': return act({ type: 'ratTake' });
     case 'trade': if (!ids.length && !d.empty) return toast('اختار ورقة واحدة على الأقل'); return act({ type: 'trade', ...draft, money: ids });
     case 'accept': return act({ type: 'tradeAccept' });
-    case 'counter': if (!ids.length) return toast('اختار ورق التحدي من تحت'); return act({ type: 'tradeCounter', money: ids });
+    case 'counter': if (!ids.length) return toast('اختار الورق من تحت الأول'); return act({ type: 'tradeCounter', money: ids });
+    case 'show': return act({ type: 'tradeShow' });
+    case 'cancelTrade': return act({ type: 'tradeCancel' });
   }
 });
 

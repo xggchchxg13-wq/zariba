@@ -121,6 +121,7 @@ test('مقايضة: 2 ضد 2 على الكارتين، والأعلى ياخد �
   const b20 = s.players[1].money.find(m => m.v === 20).id;
   s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'goat', money: [a50] });
   s = reduce(s, { type: 'tradeCounter', by: 'b', money: [b20] });
+  s = reduce(s, { type: 'tradeShow', by: 'a' });
   assert.equal(s.players[0].herd.length, 4);
   assert.equal(total(s.players[0]), 70);
   assert.equal(total(s.players[1]), 130);
@@ -131,6 +132,7 @@ test('الكشف: قيم الورق بتظهر للطرفين بس', () => {
   const pick = (i, v) => s.players[i].money.find(m => m.v === v).id;
   s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'dog', money: [pick(0, 50)] });
   s = reduce(s, { type: 'tradeCounter', by: 'b', money: [pick(1, 20), pick(1, 0)] });
+  s = reduce(s, { type: 'tradeShow', by: 'a' });
   const of = who => viewFor(s, who).log.find(e => e.t === 'tradeReveal');
   assert.deepEqual(of('a').bo.slice().sort((x, y) => x - y), [0, 20]);
   assert.deepEqual(of('b').ao, [50]);
@@ -144,10 +146,12 @@ test('مقايضة: تعادل مرتين فالمبادر ياخد ببلاش',
   const pick = (i, v) => s.players[i].money.find(m => m.v === v).id;
   s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'dog', money: [pick(0, 20)] });
   s = reduce(s, { type: 'tradeCounter', by: 'b', money: [pick(1, 20)] });
+  s = reduce(s, { type: 'tradeShow', by: 'a' });
   assert.equal(s.phase.type, 'retrade');
   assert.throws(() => reduce(s, { type: 'reveal', by: 'a' }), RuleError);
   s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'dog', money: [pick(0, 10)] });
   s = reduce(s, { type: 'tradeCounter', by: 'b', money: [pick(1, 10)] });
+  s = reduce(s, { type: 'tradeShow', by: 'a' });
   assert.equal(s.players[0].herd.length, 2);
   assert.equal(total(s.players[0]), 100);
   assert.equal(total(s.players[1]), 100);
@@ -159,6 +163,7 @@ test('مقايضة الفار: اللي يدفع أكتر يتخلص منه', ()
   const b10 = s.players[1].money.find(m => m.v === 10).id;
   s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'rat', money: [a50] });
   s = reduce(s, { type: 'tradeCounter', by: 'b', money: [b10] });
+  s = reduce(s, { type: 'tradeShow', by: 'a' });
   assert.equal(s.players[0].herd.length, 0);
   assert.equal(s.players[1].herd.length, 2);
 });
@@ -236,9 +241,15 @@ function randomMove(s, rand) {
       return reduce(s, { type: 'ratPass', by: who.id, money: any(who.money).id });
     }
     case 'trade': {
-      const b = P(ph.target);
-      if (rand() < 0.4) return reduce(s, { type: 'tradeAccept', by: b.id });
-      return reduce(s, { type: 'tradeCounter', by: b.id, money: b.money.filter(() => rand() < 0.4).map(m => m.id) });
+      const me = P(ph.actor);
+      const some = me.money.filter(() => rand() < 0.4).map(m => m.id);
+      if (!ph.counter) {
+        if (ph.from && rand() < 0.1 && ph.round === 1) return reduce(s, { type: 'tradeCancel', by: ph.from });
+        if (rand() < 0.4 || !me.money.length) return reduce(s, { type: 'tradeAccept', by: me.id });
+        return reduce(s, { type: 'tradeCounter', by: me.id, money: some.length ? some : [me.money[0].id] });
+      }
+      if (!some.length || rand() < 0.5) return reduce(s, { type: 'tradeShow', by: me.id });
+      return reduce(s, { type: 'tradeCounter', by: me.id, money: some });
     }
   }
   throw new Error('phase ' + ph.type);
@@ -290,4 +301,39 @@ test('اللي معاه يكفي ما ينفعش يقول مش معايا، وا
   sell('c', 500); s = reduce(s, { type: 'pay', by: 'c', cannot: true });
   assert.deepEqual(s.phase.banned, ['b', 'c']);
   assert.throws(() => reduce(s, { type: 'bid', by: 'b', amount: 10 }), RuleError);
+});
+
+test('المقايضة: الدور بيروح ويرجع لحد ما حد يكشف', () => {
+  let s = withHerds([['goat'], ['goat'], []], [card('animal', 'cat')]);
+  const id = (who, v, k = 0) => s.players[who].money.filter(m => m.v === v)[k].id;
+  s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'goat', money: [id(0, 20)] });
+  assert.throws(() => reduce(s, { type: 'tradeShow', by: 'b' }), RuleError); // مفيش ورق قصاده لسه
+  s = reduce(s, { type: 'tradeCounter', by: 'b', money: [id(1, 50)] });
+  assert.equal(s.phase.type, 'trade'); // ما اتكشفش
+  assert.equal(s.phase.actor, 'a');
+  assert.throws(() => reduce(s, { type: 'tradeCancel', by: 'a' }), RuleError);
+  assert.throws(() => reduce(s, { type: 'tradeAccept', by: 'b' }), RuleError);
+  assert.throws(() => reduce(s, { type: 'tradeShow', by: 'b' }), RuleError); // مش دوره
+  s = reduce(s, { type: 'tradeCounter', by: 'a', money: [id(0, 50)] });
+  assert.equal(s.phase.actor, 'b');
+  const va = viewFor(s, 'a').phase, vb = viewFor(s, 'b').phase, vc = viewFor(s, 'c').phase;
+  assert.deepEqual([va.offerCount, va.counterCount, va.counter], [2, 1, null]);
+  assert.deepEqual([vb.offer, vb.counter.length], [null, 1]);
+  assert.deepEqual([vc.offer, vc.counter], [null, null]);
+  s = reduce(s, { type: 'tradeShow', by: 'b' }); // 70 ضد 50
+  assert.equal(s.players[0].herd.length, 2);
+  assert.equal(total(s.players[0]), 100 - 70 + 50);
+  assert.equal(total(s.players[1]), 100 - 50 + 70);
+});
+
+test('إلغاء المقايضة قبل ما التاني يحط: الورق يرجع والدور يفضل معاك', () => {
+  let s = withHerds([['goat'], ['goat'], []], [card('animal', 'cat')]);
+  s = reduce(s, { type: 'trade', by: 'a', target: 'b', animal: 'goat', money: [s.players[0].money.at(-1).id] });
+  assert.throws(() => reduce(s, { type: 'tradeCancel', by: 'b' }), RuleError);
+  s = reduce(s, { type: 'tradeCancel', by: 'a' });
+  assert.equal(s.phase.type, 'turn');
+  assert.equal(s.turn, 0);
+  assert.equal(total(s.players[0]), 100);
+  s = reduce(s, { type: 'reveal', by: 'a' });
+  assert.equal(s.phase.type, 'auction');
 });

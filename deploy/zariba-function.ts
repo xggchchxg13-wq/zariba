@@ -271,7 +271,7 @@ export function reduce(state, action) {
       if (!tradeablePairs(s, by).some(x => x.target === target && x.animal === animal)) fail('مينفعش تقايض على ده');
       const offer = takeMoney(P(s, by), action.money || []);
       const n = countOf(P(s, by), animal) === 2 && countOf(P(s, target), animal) === 2 ? 2 : 1;
-      s.phase = { type: 'trade', from: by, target, animal, n, offer, counter: null, round: retry ? 2 : 1 };
+      s.phase = { type: 'trade', from: by, target, animal, n, offer, counter: null, actor: target, since: s.seq, round: retry ? 2 : 1 };
       log(s, { t: 'tradeOffer', by, target, animal, n, cards: offer.length });
       break;
     }
@@ -285,9 +285,28 @@ export function reduce(state, action) {
       advanceTurn(s);
       break;
     }
-    case 'tradeCounter': {
-      if (ph.type !== 'trade' || by !== ph.target || ph.counter) fail('مش ليك');
-      ph.counter = takeMoney(P(s, by), action.money || []);
+    case 'tradeCancel': { // صاحب المقايضة يلغيها طول ما التاني لسه ما حطش ورق
+      if (ph.type !== 'trade' || by !== ph.from) fail('مش ليك');
+      if (ph.counter) fail('حط ورقه خلاص، مينفعش تلغي');
+      if (ph.round !== 1) fail('بعد التعادل لازم تكمّلوا المقايضة');
+      P(s, by).money.push(...ph.offer);
+      s.phase = { type: 'turn' };
+      log(s, { t: 'tradeCancel', by, target: ph.target, animal: ph.animal });
+      break;
+    }
+    case 'tradeCounter': { // اللي عليه الدور يحط ورق قصاد التاني، والدور يرجع للتاني: يكشف ولا يزوّد
+      if (ph.type !== 'trade' || by !== (ph.actor || ph.target)) fail('مش دورك');
+      const put = takeMoney(P(s, by), action.money || []);
+      if (!put.length) fail('حط ورقة واحدة على الأقل');
+      if (by === ph.target) ph.counter = [...(ph.counter || []), ...put];
+      else ph.offer = [...ph.offer, ...put];
+      ph.actor = by === ph.from ? ph.target : ph.from;
+      log(s, { t: 'tradeBack', by, cards: put.length });
+      break;
+    }
+    case 'tradeShow': { // نكشف الاتنين: الأعلى ياخد الحيوان والفلوس تتبدّل
+      if (ph.type !== 'trade' || by !== (ph.actor || ph.target)) fail('مش دورك');
+      if (!ph.counter) fail('لسه مفيش ورق قصاد العرض');
       const a = P(s, ph.from), b = P(s, ph.target);
       const ta = sum(ph.offer), tb = sum(ph.counter);
       log(s, { t: 'tradeReveal', from: ph.from, target: ph.target, animal: ph.animal, a: ta, b: tb, ao: ph.offer.map(m => m.v), bo: ph.counter.map(m => m.v), round: ph.round });
@@ -348,7 +367,9 @@ export function viewFor(s, pid) {
   }
   const ph = v.phase;
   if (ph.type === 'trade') {
+    ph.actor ||= ph.target;
     ph.offerCount = ph.offer.length; ph.offer = ph.from === pid ? ph.offer : null;
+    ph.counterCount = ph.counter ? ph.counter.length : null; ph.counter = ph.target === pid ? ph.counter : null;
   }
   if (ph.type === 'rat') { ph.potCount = ph.pot.length; ph.pot = null; }
   v.deckCount = v.deck.length; v.deck = null;

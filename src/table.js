@@ -33,7 +33,7 @@ export function actorOf(v) {
   if (ph.type === 'over') return null;
   if (ph.type === 'rat') return ph.order[ph.pos % ph.order.length];
   if (ph.type === 'pay') return ph.buyer;
-  if (ph.type === 'trade') return ph.target;
+  if (ph.type === 'trade') return ph.actor || ph.target;
   return v.players[v.turn].id;
 }
 function penHTML(p, v, me, ui, seat) {
@@ -127,7 +127,7 @@ const countOf = (p, animal) => p.herd.filter(c => c.kind !== 'pedigree' && c.ani
 // هل عندي خانة عرض مفتوحة دلوقتي؟ (بجهز مقايضة، أو حد بيقايضني)
 function slotOpen(v, me, ui) {
   const ph = v.phase;
-  if (ph.type === 'trade') return ph.target === me;
+  if (ph.type === 'trade') return (ph.actor || ph.target) === me;
   if ((ph.type !== 'turn' && ph.type !== 'retrade') || !ui.draft || v.players[v.turn].id !== me) return false;
   return tradeablePairs(v, me).some(x => x.target === ui.draft.target && x.animal === ui.draft.animal);
 }
@@ -141,7 +141,7 @@ function duelSide(v, ui, id, animal, n, key, count, note, mySlot) {
   return `<div class="side">
     <div class="side-who">${faceOf(ui, p)}<b>${esc(p.name)}</b></div>
     <div class="stake n${n}">${Array.from({ length: n }, () => cardHTML(card, 'mini')).join('')}</div>
-    ${mySlot ? slotHTML(p, ui) : downCards(key, count)}
+    ${!mySlot || count ? downCards(key, count) : ''}${mySlot ? slotHTML(p, ui) : ''}
     <p class="tally">${note}</p>
   </div>`;
 }
@@ -186,7 +186,7 @@ function stage(v, me, ui, nameOf) {
       // اللي معاهوش ولا ورقة يبعت عرض فاضي، من غير كده دوره يقف بعد ما الكوتشينة تخلص
       const broke = !mineP.money.length;
       return duel(v, ui, { slot: me, from: me, target: draft.target, animal: draft.animal, n, key: `draft-${v.log.length}-${draft.target}-${draft.animal}`,
-        offer: picked.size, counter: 0, title: `هتقايض ${nameOf(draft.target)} على ${NAME[draft.animal]}`,
+        offer: 0, counter: 0, title: `هتقايض ${nameOf(draft.target)} على ${NAME[draft.animal]}`,
         fromNote: broke ? 'معاكش ورق، ابعت العرض فاضي' : picked.size ? `${picked.size} ورقة، قيمتهم ${worth} (إنت بس اللي شايف)` : 'اسحب ورقك من تحت للخانة', targetNote: 'مستني عرضك',
         controls: `<div class="row"><button class="btn g" data-do="trade" ${broke ? 'data-empty="1"' : ''}>ابعت العرض (${picked.size} ورقة)</button><button class="btn q" data-pair="${draft.target}|${draft.animal}">رجوع</button></div>` });
     }
@@ -259,18 +259,34 @@ function stage(v, me, ui, nameOf) {
 
   if (ph.type === 'trade') {
     const isRat = ph.animal === 'rat';
-    const mineTarget = ph.target === me;
-    const offerAt = v.log.map(e => e.t).lastIndexOf('tradeOffer');
-    const answer = mineTarget ? picked.size : 0;
-    const worth = mineTarget ? sum(v.players.find(p => p.id === me).money.filter(m => picked.has(m.id))) : 0;
-    const controls = mineTarget
-      ? `<p>تقبل وتاخد ورقه، ولا تسحب ورقك للخانة وتتحداه والأعلى يكسب؟</p><div class="row"><button class="btn" data-do="accept">اقبل العرض</button><button class="btn g" data-do="counter">اتحدى بـ ${picked.size} ورقة</button></div>`
-      : `<p>مستنيين ${nameOf(ph.target)} يقبل أو يتحدى.</p>`;
-    return duel(v, ui, { slot: mineTarget ? me : null, from: ph.from, target: ph.target, animal: ph.animal, n: ph.n, key: `trade-${offerAt}`,
-      offer: ph.offerCount, counter: answer,
+    const actor = ph.actor || ph.target;
+    const answered = ph.counterCount != null; // التاني حط ورق قصاد العرض
+    const myMove = actor === me;
+    const inTrade = me === ph.from || me === ph.target;
+    const mineP = v.players.find(p => p.id === me);
+    const placed = (me === ph.from ? ph.offer : me === ph.target ? ph.counter : null) || [];
+    const adding = myMove ? mineP.money.filter(m => picked.has(m.id)) : [];
+    const note = (id, count) => {
+      if (id !== me) return tallyText(count);
+      const now = placed.length ? `حاطط ${placed.length} ورقة بـ ${sum(placed)}` : '';
+      const next = adding.length ? `${now ? 'وهتزوّد' : 'هتحط'} ${adding.length} ورقة بـ ${sum(adding)}` : '';
+      return [now, next].filter(Boolean).join('، ') || tallyText(0);
+    };
+    const put = label => mineP.money.length ? `<button class="btn g" data-do="counter">${label}</button>` : '';
+    let controls;
+    if (myMove && !answered) controls = `<p>تقبل وتاخد ورقه، ولا تسحب ورقك للخانة وتحطه قصاده؟</p><div class="row"><button class="btn" data-do="accept">اقبل العرض</button>${put(`حط ${picked.size} ورقة قصاده`)}</div>`;
+    else if (myMove) controls = `<p>${mineP.money.length ? 'تكشفوا دلوقتي، ولا تزوّد ورق وترجّعله الدور؟' : 'معاكش ورق تزوّده، اكشفوا.'}</p><div class="row"><button class="btn" data-do="show">اكشفوا الورق</button>${put(`زوّد ${picked.size} ورقة`)}</div>`;
+    else {
+      // إلغاء: لصاحب المقايضة، قبل ما التاني يحط حاجة (ph.actor يعني السيرفر بيدعم الإلغاء)
+      const cancel = me === ph.from && !answered && ph.actor && ph.round === 1 ? '<div class="row"><button class="btn q" data-do="cancelTrade">الغي المقايضة</button></div>' : '';
+      controls = `<p>مستنيين ${nameOf(actor)} ${answered ? 'يكشف ولا يزوّد' : 'يقبل ولا يحط ورق'}.</p>${cancel}`;
+    }
+    const since = ph.since ?? v.log.map(e => e.t).lastIndexOf('tradeOffer');
+    return duel(v, ui, { slot: myMove && inTrade && mineP.money.length ? me : null, from: ph.from, target: ph.target, animal: ph.animal, n: ph.n, key: `trade-${since}`,
+      offer: ph.offerCount, counter: ph.counterCount || 0,
       title: `${nameOf(ph.from)} بيقايض ${nameOf(ph.target)} على ${ph.n > 1 ? 'كارتين ' : ''}${NAME[ph.animal]}${isRat ? ' (اللي يدفع أكتر يتخلص منه)' : ''}`,
-      fromNote: ph.from === me ? `${ph.offerCount} ورقة، قيمتهم ${sum(ph.offer)}` : tallyText(ph.offerCount),
-      targetNote: mineTarget && answer ? `${answer} ورقة، قيمتهم ${worth}` : tallyText(answer),
+      fromNote: note(ph.from, ph.offerCount),
+      targetNote: note(ph.target, ph.counterCount || 0),
       controls });
   }
   return box('', '');
@@ -289,6 +305,8 @@ export function logText(e, nameOf) {
     case 'ratTake': return `${n(e.by)} خد الفار ومعاه ${e.count} ورقة`;
     case 'tradeOffer': return `${n(e.by)} قايض ${n(e.target)} على ${NAME[e.animal]} بـ${e.cards} ورقة`;
     case 'tradeAccept': return `${n(e.by)} قبل العرض`;
+    case 'tradeBack': return `${n(e.by)} حط ${e.cards} ورقة في المقايضة`;
+    case 'tradeCancel': return `${n(e.by)} لغى المقايضة مع ${n(e.target)}`;
     case 'tradeReveal': return `${n(e.from)} و${n(e.target)} اتحدوا على ${NAME[e.animal]}`;
     case 'tradeDone': return `${n(e.winner)} كسب المقايضة على ${NAME[e.animal]}`;
     case 'end': return 'الجيم خلص';
@@ -323,7 +341,9 @@ export function tableClick(b, ui, toast) {
     case 'ratTake': return { type: 'ratTake' };
     case 'trade': if (!ids.length && !d.empty) { toast('اختار ورقة واحدة على الأقل'); return 'ui'; } return { type: 'trade', ...ui.draft, money: ids };
     case 'accept': return { type: 'tradeAccept' };
-    case 'counter': if (!ids.length) { toast('اختار ورق التحدي من تحت'); return 'ui'; } return { type: 'tradeCounter', money: ids };
+    case 'counter': if (!ids.length) { toast('اختار الورق من تحت الأول'); return 'ui'; } return { type: 'tradeCounter', money: ids };
+    case 'show': return { type: 'tradeShow' };
+    case 'cancelTrade': return { type: 'tradeCancel' };
   }
   return null;
 }
