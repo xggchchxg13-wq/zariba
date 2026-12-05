@@ -32,13 +32,17 @@ async function saveRoom(code: string, patch: Partial<Room>) {
   const { error } = await db.from('rooms').update({ ...patch, updated_at: new Date().toISOString() }).eq('code', code);
   if (error) throw error;
 }
+// قراءة الجيم: الأعمدة اللي الحركة محتاجاها بس
+const readGame = (gameId: string) =>
+  db.from('games').select('state,seq,player_ids,ended_at,room_code').eq('id', gameId).maybeSingle();
+
 async function writeViews(gameId: string, state: any) {
   const rows = state.players.map((p: Player) => ({ game_id: gameId, user_id: p.id, view: viewFor(state, p.id), seq: state.seq }));
   const { error } = await db.from('game_views').upsert(rows);
   if (error) throw error;
 }
 
-const ops: Record<string, (me: Player, body: any) => Promise<unknown>> = {
+const ops: Record<string, (me: Player, body: any, early?: any) => Promise<unknown>> = {
   async createRoom(me, { options }) {
     for (let i = 0; i < 5; i++) {
       const code = newCode();
@@ -90,9 +94,9 @@ const ops: Record<string, (me: Player, body: any) => Promise<unknown>> = {
     return { gameId: game.id };
   },
 
-  async act(me, { gameId, action }) {
+  async act(me, { gameId, action }, early) {
     for (let attempt = 0; attempt < 4; attempt++) {
-      const { data: g } = await db.from('games').select('*').eq('id', gameId).maybeSingle();
+      const { data: g } = await (attempt === 0 && early ? early : readGame(gameId));
       if (!g) oops('الجيم مش موجود');
       if (!g.player_ids.includes(me.id)) oops('إنت مش في الجيم ده');
       if (g.ended_at) oops('الجيم خلص');
@@ -113,10 +117,12 @@ const ops: Record<string, (me: Player, body: any) => Promise<unknown>> = {
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const body = await req.json().catch(() => null);
+  // في الحركة: نقرا الجيم في نفس وقت التحقق من اللاعب. ولا حاجة بتتنفّذ ولا بترجع قبل ما التحقق ينجح
+  const early = token && body?.op === 'act' ? Promise.resolve(readGame(body.gameId)).catch(() => ({ data: null })) : null;
   const { data: { user } } = await db.auth.getUser(token);
   if (!user) return json({ error: 'سجّل دخول الأول' }, 401);
   try {
-    const body = await req.json();
     const op = ops[body?.op] ?? oops('طلب مش معروف');
     // الاسم محتاجينه للأوض بس، مش في كل حركة
     let name = '';
@@ -124,7 +130,7 @@ Deno.serve(async req => {
       const { data: profile } = await db.from('profiles').select('name').eq('id', user.id).single();
       name = profile?.name ?? oops('الحساب ناقص');
     }
-    return json(await op({ id: user.id, name }, body));
+    return json(await op({ id: user.id, name }, body, early));
   } catch (e) {
     if (e instanceof Oops) return json({ error: e.message }, 400);
     console.error(e);

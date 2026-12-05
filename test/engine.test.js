@@ -243,3 +243,23 @@ function randomMove(s, rand) {
   }
   throw new Error('phase ' + ph.type);
 }
+
+test('اللي بيتبعت للاعب فيه آخر السجل بس، من غير ما طوله أو ترتيبه يتغير', () => {
+  const s = game();
+  const old = (t, extra) => ({ n: 0, t, ...extra });
+  s.log = [
+    old('reveal'),
+    old('tradeReveal', { from: 'a', target: 'b', a: 10, b: 20, ao: [10], bo: [20] }),
+    ...Array.from({ length: 40 }, () => old('bid', { by: 'b', amount: 10 })),
+    old('sold', { to: 'b', from: 'c', paid: [10] }),
+    ...Array.from({ length: 20 }, () => old('bid', { by: 'b', amount: 10 })),
+  ];
+  const mine = viewFor(s, 'a').log, other = viewFor(s, 'c').log;
+  assert.equal(mine.length, s.log.length);
+  assert.equal(mine[1].ao[0], 10); // مقايضتك تفضل
+  assert.deepEqual(other[1], {}); // مقايضة غيرك القديمة تتشال
+  assert.deepEqual(other[0], {});
+  assert.equal(other[42].t, 'sold'); // آخر حاجة مهمة وكل اللي بعدها
+  assert.equal(other.at(-1).t, 'bid');
+  assert.equal(s.log[0].t, 'reveal'); // الحالة الأصلية ما اتلمستش
+});

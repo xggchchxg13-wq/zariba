@@ -319,6 +319,19 @@ function moveAnimal(from, to, animal, n) {
 }
 
 // ---------- اللي كل لاعب يشوفه ----------
+// السجل بيكبر طول الجيم وبيتبعت للكل مع كل حركة، فبنبعت اللي الترابيزة بتعرضه بس.
+// القديم بيتساب مكانه فاضي {} عشان طول السجل وترتيبه ما يتغيروش (والنسخ القديمة من الصفحة تفضل شغالة).
+const LOG_TAIL = 12;
+function trimLog(entries, phase, pid) {
+  let from = Math.max(0, entries.length - LOG_TAIL);
+  const keepFrom = i => { if (i >= 0 && i < from) from = i; };
+  keepFrom(entries.findLastIndex(e => !['reveal', 'bid', 'end'].includes(e.t))); // سطر "آخر حاجة حصلت"
+  if (['auction', 'settle', 'pay', 'rat'].includes(phase)) keepFrom(entries.findLastIndex(e => e.t === 'reveal')); // الكارت اللي على الترابيزة
+  // مقايضاتك إنت تفضل كلها، عشان لحظة الكشف ما تضيعش لو كنت بعيد عن الشاشة
+  const mine = e => (e.t === 'tradeReveal' && (e.from === pid || e.target === pid)) || (e.t === 'tradeAccept' && (e.from === pid || e.by === pid));
+  return entries.map((e, i) => (i >= from || mine(e) ? e : {}));
+}
+
 export function viewFor(s, pid) {
   const v = clone(s);
   delete v.seedNext;
@@ -339,5 +352,6 @@ export function viewFor(s, pid) {
     if (e.t === 'sold' && pid !== e.to && pid !== e.from) e.paid = null;
     if (e.t === 'ratTake' && pid !== e.by) e.pot = null;
   }
+  v.log = trimLog(v.log, ph.type, pid);
   return v;
 }
