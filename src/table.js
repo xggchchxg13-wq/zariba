@@ -165,7 +165,7 @@ function stage(v, me, ui, nameOf) {
   const { picked, draft } = ui;
   const state = v;
   const ph = v.phase, cur = v.players[v.turn];
-  const box = (card, panel) => `<div class="arena ${card ? '' : 'solo'}">${card ? `<div class="podium">${card}</div>` : ''}<div class="panel">${panel}</div></div>`;
+  const box = (card, panel, cls = '') => `<div class="arena ${card ? '' : 'solo'} ${cls}">${card ? `<div class="podium">${card}</div>` : ''}<div class="panel">${panel}</div></div>`;
 
   if (ph.type === 'over') {
     const sorted = ph.scores.slice().sort((a, b) => b.total - a.total);
@@ -221,7 +221,7 @@ function stage(v, me, ui, nameOf) {
         <div class="eartag"><span>${count ? 'عدد الورق' : 'السعر'}</span><div class="price">${ph.bid}</div></div>
         <div class="leader">${ph.bidder ? `<small>آخر واحد زوّد</small>${faceOf(ui, v.players.find(p => p.id === ph.bidder))}<b>${nameOf(ph.bidder)}</b><strong class="raise"><bdi dir="ltr">+${raise}</bdi>${count ? ' ورقة' : ''}</strong>` : '<b>مين يفتح؟</b>'}</div>
       </div>
-      ${controls}`);
+      ${controls}`, 'auction');
   }
 
   if (ph.type === 'settle') {

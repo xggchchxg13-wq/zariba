@@ -138,8 +138,8 @@ function render() {
   if (face && face === render.face) stageCard.style.animation = 'none';
   render.face = face;
   // أول ما مقايضة أو فار يبدأ، انزل للمشهد لوحدك
-  const scene = app.querySelector('.duel h2, .ratpit h2')?.textContent || '';
-  if (scene && scene !== render.scene) app.querySelector('.duel, .ratpit').scrollIntoView({ block: 'end', behavior: 'smooth' });
+  const scene = app.querySelector('.duel h2, .ratpit h2, .arena.auction h2')?.textContent || '';
+  if (scene && scene !== render.scene) app.querySelector('.duel, .ratpit, .arena.auction').scrollIntoView({ block: 'end', behavior: 'smooth' });
   render.scene = scene;
   // "يلا نزرب!" أول ما تدخل ترابيزة جيم
   const seated = app.querySelector('main.table') ? S.view?.gameId : null;
